@@ -6,14 +6,13 @@ import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import com.neuraproduction.app.core.CrashLog
 import com.neuraproduction.app.core.SetupState
 import com.neuraproduction.app.ui.appVersion
-import com.neuraproduction.app.ui.deck
 import com.neuraproduction.app.ui.dp
-import com.neuraproduction.app.ui.folioLine
 import com.neuraproduction.app.ui.hint
 import com.neuraproduction.app.ui.primaryButton
-import com.neuraproduction.app.ui.statement
+import com.neuraproduction.app.ui.masthead
 
 /**
  * First screen. What the app is, and one action.
@@ -29,6 +28,7 @@ class GreetingActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CrashLog.screen("Greeting")
 
         // Setup runs once. After that the app opens on home.
         if (SetupState.isDone(this)) {
@@ -41,14 +41,18 @@ class GreetingActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(getColor(R.color.paper))
         }
-        root.addView(folioLine(getString(R.string.app_name), "v" + appVersion()))
+        root.addView(
+            masthead(
+                kicker = getString(R.string.app_name) + " / v" + appVersion(),
+                statement = getString(R.string.greeting_title),
+                deck = getString(R.string.greeting_deck),
+            )
+        )
 
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), 0, dp(24), dp(24))
+            setPadding(dp(24), dp(18), dp(24), dp(24))
         }
-        page.addView(statement(getString(R.string.greeting_title)))
-        page.addView(deck(getString(R.string.greeting_deck)))
 
         // Space between the statement and the action, so the screen reads as one page
         // instead of a stack at the top with an abandoned bottom.

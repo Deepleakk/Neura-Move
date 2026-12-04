@@ -100,24 +100,67 @@ private fun Activity.folioText(text: String): TextView = TextView(this).apply {
     setTextColor(getColor(R.color.ink_soft))
 }
 
-/** The statement that opens a screen. The one element allowed to be loud. */
-fun Activity.statement(text: String): TextView = TextView(this).apply {
-    this.text = text
-    textSize = SIZE_STATEMENT
-    typeface = serifBold()
-    setTextColor(getColor(R.color.ink))
-    includeFontPadding = false
-    setLineSpacing(0f, 0.98f)
-    setPadding(0, dp(24), 0, dp(8))
+/**
+ * The colour field that opens a screen: who this is, what the screen says, and one
+ * line of context, all on a solid block.
+ *
+ * Why a solid block and not a tint or a gradient: one bold flat field gives the screen
+ * a focal point and a colour identity at the same time, and flat is the whole
+ * direction. It costs nothing and cannot be mistaken for decoration.
+ */
+fun Activity.masthead(kicker: String, statement: String, deck: String): View {
+    val block = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setBackgroundColor(getColor(R.color.signal_deep))
+        setPadding(dp(24), dp(18), dp(24), dp(22))
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+    }
+    block.addView(TextView(this).apply {
+        text = caps(kicker)
+        textSize = SIZE_FOLIO
+        letterSpacing = TRACKING_FOLIO
+        typeface = sansMedium()
+        setTextColor(getColor(R.color.on_signal_dim))
+    })
+    block.addView(TextView(this).apply {
+        text = statement
+        textSize = SIZE_STATEMENT
+        typeface = serifBold()
+        setTextColor(getColor(R.color.on_signal))
+        includeFontPadding = false
+        setLineSpacing(0f, 0.98f)
+        setPadding(0, dp(10), 0, dp(8))
+    })
+    block.addView(TextView(this).apply {
+        text = deck
+        textSize = SIZE_BODY
+        setTextColor(getColor(R.color.on_signal_dim))
+        setLineSpacing(dp(2).toFloat(), 1.15f)
+    })
+    return block
 }
 
-/** The line under the statement that says what the screen is for. */
-fun Activity.deck(text: String): TextView = TextView(this).apply {
-    this.text = text
-    textSize = SIZE_BODY
-    setTextColor(getColor(R.color.ink_soft))
-    setLineSpacing(dp(3).toFloat(), 1.15f)
-    setPadding(0, 0, 0, dp(10))
+/**
+ * A box around a group of rows.
+ *
+ * Why the box is mandatory rather than a matter of taste: without it a section is just
+ * more lines in a column, and the eye has nothing to hang a group on.
+ */
+fun Activity.panel(): LinearLayout = LinearLayout(this).apply {
+    orientation = LinearLayout.VERTICAL
+    background = getDrawable(R.drawable.panel)
+    setPadding(dp(16), dp(4), dp(16), dp(4))
+    layoutParams = LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+    )
+}
+
+fun LinearLayout.fill(view: View) {
+    addView(view, LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+    ))
 }
 
 fun Activity.body(text: String): TextView = TextView(this).apply {
@@ -144,6 +187,9 @@ fun Activity.sectionMark(index: String, title: String): View {
     val column = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(0, dp(20), 0, dp(6))
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        )
     }
     column.addView(
         View(this).apply {
@@ -154,6 +200,9 @@ fun Activity.sectionMark(index: String, title: String): View {
     val row = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         setPadding(0, dp(8), 0, 0)
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        )
     }
     row.addView(TextView(this).apply {
         text = index
@@ -202,12 +251,23 @@ private fun Activity.rowValue(text: String): TextView = TextView(this).apply {
 fun Activity.measureRow(label: String, value: String): View = measureRow(label, value, R.color.ink)
 
 fun Activity.measureRow(label: String, value: String, valueColour: Int): View {
-    val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    val column = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+    }
     column.addView(
         LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(12), 0, dp(11))
-            addView(rowLabel(label), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            addView(
+                rowLabel(label),
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            )
             addView(rowValue(value).apply { setTextColor(getColor(valueColour)) })
         }
     )
@@ -249,7 +309,12 @@ fun Activity.statBlock(number: String, unit: String): StatBlock {
 
 /** An entry in a list: name in serif, metadata under it, hairline under that. */
 fun Activity.editorialCard(title: String, meta: String): View {
-    val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    val column = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+    }
     column.addView(TextView(this).apply {
         text = title
         textSize = SIZE_CARD
@@ -267,13 +332,24 @@ fun Activity.editorialCard(title: String, meta: String): View {
  * shows its own state (a switch), so there is no separate value to print.
  */
 fun Activity.toggleRow(label: String, control: View): View {
-    val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    val column = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+    }
     column.addView(
         LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(8), 0, dp(8))
-            addView(rowLabel(label), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            addView(
+                rowLabel(label),
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            )
             addView(control)
         }
     )
@@ -290,12 +366,23 @@ class ControlRow(val view: View, val value: TextView)
  */
 fun Activity.controlRow(label: String, value: String, control: View): ControlRow {
     val valueView = rowValue(value)
-    val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    val column = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+    }
     column.addView(
         LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(12), 0, dp(2))
-            addView(rowLabel(label), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            addView(
+                rowLabel(label),
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            )
             addView(valueView)
         }
     )
@@ -363,7 +450,10 @@ fun Activity.tab(label: String, active: Boolean, onClick: () -> Unit): View {
         layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(2)
         ).apply { topMargin = dp(9) }
-        setBackgroundColor(getColor(if (active) R.color.signal else Color.TRANSPARENT))
+        // getColor() takes a resource id, and Color.TRANSPARENT is the plain value
+        // zero. Passing zero there throws "Resource ID #0x0", which is what crashed
+        // the dock the moment Home opened.
+        setBackgroundColor(if (active) getColor(R.color.signal) else Color.TRANSPARENT)
     })
     return column
 }

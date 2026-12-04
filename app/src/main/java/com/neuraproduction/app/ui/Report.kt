@@ -2,6 +2,7 @@ package com.neuraproduction.app.ui
 
 import android.app.Activity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.LinearLayout
 import com.neuraproduction.app.R
 import com.neuraproduction.app.core.DeviceProfile
@@ -16,24 +17,33 @@ import com.neuraproduction.app.core.PlanSummary
  * same content still fits a narrow phone without shrinking the text.
  */
 fun Activity.reportRows(profile: DeviceProfile, firstIndex: Int = 1): View {
-    val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    val column = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+    }
 
     column.addView(sectionMark(index(firstIndex), getString(R.string.section_device)))
-    column.addView(linesToRows(profile.deviceLines))
+    column.fill(panel().apply { fill(linesToRows(profile.deviceLines)) })
 
     column.addView(sectionMark(index(firstIndex + 1), getString(R.string.section_codecs)))
-    column.addView(linesToRows(profile.codecLines))
+    column.fill(panel().apply { fill(linesToRows(profile.codecLines)) })
 
     column.addView(sectionMark(index(firstIndex + 2), getString(R.string.section_options)))
-    column.addView(linesToRows(profile.sizeLines))
+    column.fill(panel().apply { fill(linesToRows(profile.sizeLines)) })
 
     column.addView(sectionMark(index(firstIndex + 3), getString(R.string.section_plan)))
     val plan = profile.plan
-    if (plan == null) {
-        column.addView(body(profile.failure ?: getString(R.string.no_plan)))
-    } else {
-        column.addView(planRows(plan))
-    }
+    column.fill(
+        panel().apply {
+            if (plan == null) {
+                fill(body(profile.failure ?: getString(R.string.no_plan)))
+            } else {
+                fill(planRows(plan))
+            }
+        }
+    )
     return column
 }
 
@@ -63,7 +73,12 @@ private fun Activity.planRows(
     frameRate: Int,
     bitrate: Int,
 ): View {
-    val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    val column = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+    }
     column.addView(measureRow(getString(R.string.label_encoder), codec))
     column.addView(measureRow(getString(R.string.label_format), mime))
     column.addView(
@@ -86,7 +101,12 @@ private fun Activity.planRows(
  * without a separator stays a plain sentence, because not every fact has two parts.
  */
 fun Activity.linesToRows(lines: List<String>): View {
-    val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    val column = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+    }
     if (lines.isEmpty()) {
         column.addView(body(getString(R.string.value_none)))
         return column

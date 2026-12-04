@@ -12,6 +12,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.Switch
+import com.neuraproduction.app.core.CrashLog
 import com.neuraproduction.app.core.DeviceProfile
 import com.neuraproduction.app.core.DeviceProbe
 import com.neuraproduction.app.core.PlanSummary
@@ -23,8 +24,10 @@ import com.neuraproduction.app.ui.appVersion
 import com.neuraproduction.app.ui.body
 import com.neuraproduction.app.ui.controlRow
 import com.neuraproduction.app.ui.dp
+import com.neuraproduction.app.ui.fill
 import com.neuraproduction.app.ui.folioLine
 import com.neuraproduction.app.ui.secondaryButton
+import com.neuraproduction.app.ui.panel
 import com.neuraproduction.app.ui.sectionMark
 import com.neuraproduction.app.ui.toggleRow
 import java.util.Locale
@@ -51,6 +54,7 @@ class EditorActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CrashLog.screen("Editor")
         Log.i(TAG, "Neura Move editor started")
 
         val root = LinearLayout(this).apply {
@@ -120,6 +124,9 @@ class EditorActivity : Activity() {
             return
         }
 
+        val box = panel()
+        effectStrip.fill(box)
+
         for (spec in specs) {
             val choice = choices.getValue(spec.id)
 
@@ -136,7 +143,7 @@ class EditorActivity : Activity() {
                     change(spec.id) { it.copy(enabled = checked) }
                 }
             }
-            effectStrip.addView(toggleRow(spec.name, toggle))
+            box.fill(toggleRow(spec.name, toggle))
 
             for (param in spec.params) {
                 val bar = SeekBar(this).apply { max = STEPS }
@@ -162,7 +169,7 @@ class EditorActivity : Activity() {
                 show()
             }
 
-            effectStrip.addView(params)
+            box.fill(params)
         }
     }
 

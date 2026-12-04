@@ -17,10 +17,10 @@ import java.util.Locale
  * asal. Probe ini memilih dari bukti dan menurunkan resolusi, fps, dan bitrate ke
  * batas yang benar-benar dilaporkan codec.
  *
- * MAX_BITRATE dan MAX_FPS adalah BATAS ATAS, bukan target. Nilai yang dipakai
- * dihitung dari ukuran dan fps, lalu di-clamp ke dua batas: batas codec dan batas
- * ini. Memaksa angka di atas kemampuan encoder hanya menghasilkan gagal encode
- * atau frame drop, bukan kualitas.
+ * Angka yang disarankan dihitung dari ukuran dan fps, lalu dijepit ke rentang yang
+ * dilaporkan codec. Slider-nya sendiri bebas: aplikasi tidak memutuskan apa yang
+ * boleh diminta user, dan encoder yang benar-benar tidak sanggup akan menolak saat
+ * export dimulai (dan speed test menunjukkan hasilnya).
  *
  * Batas yang disengaja: ini probe KEMAMPUAN, bukan benchmark kecepatan. Tidak ada
  * codec yang di-instansiasi di sini, jadi tidak ada klaim "lebih cepat" yang belum
@@ -32,15 +32,27 @@ object DeviceProbe {
 
     private const val MAX_LONG_EDGE = 1920
     private const val MAX_SHORT_EDGE = 1080
-    private const val MAX_FPS = 120
-    private const val MAX_BITRATE = 50_000_000
 
-    // Tangga fps: diambil yang tertinggi yang benar-benar didukung codec untuk
-    // ukuran terpilih, tidak lebih dari MAX_FPS.
-    private val FPS_LADDER = listOf(120, 60, 48, 30, 24)
+    /**
+     * The range the sliders offer.
+     *
+     * Why the app does not cap the frame rate at what the device reports: a phone is
+     * not always right about itself, an encoder sometimes accepts more than its own
+     * list claims, and the person using the app is the one who decides what the export
+     * should be. What the device reports is information, so it is shown next to the
+     * slider instead of being enforced.
+     */
+    const val SLIDER_MAX_FPS = 240
+    const val SLIDER_MAX_BITRATE = 200_000_000
 
-    /** Tangga fps untuk mode paksa, dipakai UI sebagai pilihan cepat. */
-    fun fpsLadder(): List<Int> = FPS_LADDER
+    /**
+     * Where a new export starts.
+     *
+     * Why thirty and not the device maximum: thirty is the usual rate for video, and
+     * starting every export at the highest number the hardware lists made each one
+     * heavier for no benefit. The slider is right there for anyone who wants more.
+     */
+    private const val DEFAULT_FPS = 30
 
     // Urutan preferensi format: AVC dulu (paling aman diputar dan di-edit),
     // HEVC kalau AVC tidak tersedia.
@@ -124,7 +136,8 @@ object DeviceProbe {
             lines += "gles       : " + (v shr 16) + "." + (v and 0xffff)
         }
 
-        lines += "app limits : max " + (MAX_BITRATE / 1_000_000) + " Mbps, max " + MAX_FPS + " fps"
+        lines += "sliders    : 1 to " + SLIDER_MAX_FPS + " fps, 1 to " +
+            (SLIDER_MAX_BITRATE / 1_000_000) + " Mbps (the app does not cap these)"
         return lines
     }
 
@@ -176,17 +189,12 @@ object DeviceProbe {
         val size = bestSize(vc) ?: return null
         val range = fpsRange(vc, size.first, size.second)
         val fpsMin = range?.first ?: 24
-        // Plafon fps codec dibatasi plafon aplikasi: di atas itu bukan lagi
-        // kemampuan perangkat, tapi angka yang kita karang sendiri.
-        val fpsMax = minOf(range?.second ?: 30, MAX_FPS)
-        // Mode otomatis berarti "sebanyak yang perangkat sanggup": fps dikunci ke
-        // batas atas yang dilaporkan codec untuk ukuran ini, bukan ke nilai tengah
-        // yang kita karang. Kalau codec melaporkan angka tidak masuk akal, plafon
-        // aplikasi yang memotong.
-        val fps = if (fpsMax > 0) fpsMax else 30
+        // What the codec says it can do. Reported, shown, never enforced.
+        val fpsMax = range?.second ?: 30
+        val fps = DEFAULT_FPS.coerceIn(fpsMin.coerceAtMost(DEFAULT_FPS), fpsMax.coerceAtLeast(DEFAULT_FPS))
         val bitrate = bestBitrate(vc, size.first, size.second, fps, pick.mime)
         val bitrateMin = vc.bitrateRange.lower
-        val bitrateMax = minOf(vc.bitrateRange.upper, MAX_BITRATE)
+        val bitrateMax = vc.bitrateRange.upper
 
         val supported = StringBuilder()
         supported.append("size ").append(vc.supportedWidths.lower).append('-')
@@ -201,8 +209,9 @@ object DeviceProbe {
 
         val reason = StringBuilder()
         reason.append("hardware, accepts Surface")
-        reason.append(", frame rate pinned to the device maximum for this size, ladder for force mode ").append(FPS_LADDER.joinToString("/"))
-        reason.append(" (120/60/48/30/24), bitrate derived from size x fps then clamped to the codec range")
+        reason.append(", these are suggested values: frame rate starts at ")
+        reason.append(DEFAULT_FPS).append(", bitrate is derived from size x frame rate,")
+        reason.append(" and the sliders are free to go above what the codec reports")
 
         return ExportPlan(
             codecName = pick.info.name,
@@ -215,8 +224,6 @@ object DeviceProbe {
             fpsMax = fpsMax,
             bitrateMin = bitrateMin,
             bitrateMax = bitrateMax,
-            fpsCeiling = MAX_FPS,
-            bitrateCeiling = MAX_BITRATE,
             supported = supported.toString(),
             reason = reason.toString(),
         )
@@ -255,18 +262,6 @@ object DeviceProbe {
         return r.lower.toInt() to r.upper.toInt()
     }
 
-    private fun bestFps(vc: MediaCodecInfo.VideoCapabilities, w: Int, h: Int): Int {
-        val range = fpsRange(vc, w, h)
-        if (range != null) {
-            val (lower, upper) = range
-            for (f in FPS_LADDER) {
-                if (f <= MAX_FPS && f in lower..upper) return f
-            }
-            if (upper >= 24) return minOf(upper, MAX_FPS)
-        }
-        return 30
-    }
-
     private fun bestBitrate(
         vc: MediaCodecInfo.VideoCapabilities,
         w: Int,
@@ -280,8 +275,7 @@ object DeviceProbe {
             .coerceAtMost(Int.MAX_VALUE.toLong())
             .toInt()
         val range = vc.bitrateRange
-        val ceiling = minOf(range.upper, MAX_BITRATE)
-        return target.coerceIn(range.lower, maxOf(range.lower, ceiling))
+        return target.coerceIn(range.lower, range.upper)
     }
 
     private fun mbps(bits: Int): String = String.format(Locale.US, "%.1f", bits / 1_000_000.0)

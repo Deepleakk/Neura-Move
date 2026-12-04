@@ -9,6 +9,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.neuraproduction.app.core.CrashLog
 import com.neuraproduction.app.core.DeviceProfile
 import com.neuraproduction.app.core.DeviceProbe
 import com.neuraproduction.app.core.ExportPlan
@@ -23,15 +24,15 @@ import com.neuraproduction.app.ui.StatBlock
 import com.neuraproduction.app.ui.Tone
 import com.neuraproduction.app.ui.appVersion
 import com.neuraproduction.app.ui.body
-import com.neuraproduction.app.ui.deck
+import com.neuraproduction.app.ui.fill
 import com.neuraproduction.app.ui.dp
-import com.neuraproduction.app.ui.folioLine
 import com.neuraproduction.app.ui.hint
+import com.neuraproduction.app.ui.masthead
 import com.neuraproduction.app.ui.measureRow
+import com.neuraproduction.app.ui.panel
 import com.neuraproduction.app.ui.primaryButton
 import com.neuraproduction.app.ui.sectionMark
 import com.neuraproduction.app.ui.statBlock
-import com.neuraproduction.app.ui.statement
 import com.neuraproduction.app.ui.stateWord
 import java.io.File
 import java.text.SimpleDateFormat
@@ -63,33 +64,39 @@ class StressTestActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CrashLog.screen("SpeedTest")
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(getColor(R.color.paper))
         }
-        root.addView(folioLine(getString(R.string.app_name), "v" + appVersion()))
+        root.addView(
+            masthead(
+                kicker = getString(R.string.app_name) + " / v" + appVersion(),
+                statement = getString(R.string.speed_title),
+                deck = getString(R.string.speed_deck),
+            )
+        )
 
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), 0, dp(24), dp(8))
         }
-        page.addView(statement(getString(R.string.speed_title)))
-        page.addView(deck(getString(R.string.speed_deck)))
 
         page.addView(sectionMark("01", getString(R.string.section_plan)))
         planRows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        page.addView(planRows)
+        page.fill(panel().apply { fill(planRows) })
 
         status = stateWord("", Tone.NEUTRAL)
         page.addView(status)
 
         page.addView(sectionMark("02", getString(R.string.speed_result_speed)))
         stat = statBlock("", "fps")
-        page.addView(stat.view)
-
         resultRows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        page.addView(resultRows)
+        val resultBox = panel()
+        resultBox.fill(stat.view)
+        resultBox.fill(resultRows)
+        page.fill(resultBox)
 
         root.addView(
             ScrollView(this).apply { addView(page) },
@@ -219,7 +226,7 @@ class StressTestActivity : Activity() {
     private fun showResult(report: EncodeReport) {
         stat.number.text = String.format(Locale.US, "%.1f", report.achievedFps)
         resultRows.addView(
-            deck(
+            body(
                 getString(
                     R.string.speed_realtime,
                     String.format(Locale.US, "%.2f", report.realtimeFactor)

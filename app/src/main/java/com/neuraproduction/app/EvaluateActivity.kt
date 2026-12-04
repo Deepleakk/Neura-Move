@@ -8,19 +8,18 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import com.neuraproduction.app.core.CrashLog
 import com.neuraproduction.app.core.DeviceProfile
 import com.neuraproduction.app.core.DeviceProbe
 import com.neuraproduction.app.core.SetupState
 import com.neuraproduction.app.ui.Tone
 import com.neuraproduction.app.ui.appVersion
 import com.neuraproduction.app.ui.body
-import com.neuraproduction.app.ui.deck
 import com.neuraproduction.app.ui.dp
-import com.neuraproduction.app.ui.folioLine
+import com.neuraproduction.app.ui.masthead
 import com.neuraproduction.app.ui.primaryButton
 import com.neuraproduction.app.ui.reportRows
 import com.neuraproduction.app.ui.secondaryButton
-import com.neuraproduction.app.ui.statement
 import com.neuraproduction.app.ui.stateWord
 
 /**
@@ -41,20 +40,24 @@ class EvaluateActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CrashLog.screen("Evaluate")
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(getColor(R.color.paper))
         }
-        root.addView(folioLine(getString(R.string.app_name), "v" + appVersion()))
+        root.addView(
+            masthead(
+                kicker = getString(R.string.app_name) + " / v" + appVersion(),
+                statement = getString(R.string.evaluate_title),
+                deck = getString(R.string.evaluate_deck),
+            )
+        )
 
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), 0, dp(24), dp(8))
         }
-        page.addView(statement(getString(R.string.evaluate_title)))
-        page.addView(deck(getString(R.string.evaluate_deck)))
-
         stateText = stateWord("", Tone.NEUTRAL)
         page.addView(stateText)
 

@@ -19,6 +19,7 @@
     <string name="evaluate_continue">Open home</string>
     <string name="evaluate_retry">Check again</string>
     <string name="section_device">Device</string>
+    <string name="section_crash">Last crash</string>
     <string name="section_codecs">Codecs considered</string>
     <string name="section_options">Resolution options</string>
     <string name="section_plan">Export plan</string>
@@ -54,15 +55,11 @@
     <string name="settings_title">Settings</string>
     <string name="settings_deck">The export numbers, and the device they run on.</string>
     <string name="section_export">Export</string>
-    <string name="force_render">Force values</string>
-    <string name="force_render_note">Own risk. Values above what this device reports can drop frames or fail to encode.</string>
-    <string name="fps_device_max">%1$d fps is this device maximum</string>
-    <string name="fps_within">%1$d fps is inside what this device reports</string>
-    <string name="fps_beyond">%1$d fps is beyond this device maximum of %2$d, forced</string>
-    <string name="bitrate_locked">%1$d Mbps is inside this device range</string>
-    <string name="bitrate_beyond">%1$d Mbps is forced</string>
-    <string name="range_hint">This device reports %1$d to %2$d fps and %3$d to %4$d Mbps at %5$d x %6$d. The sliders reach the app limit of %7$d fps and %8$d Mbps.</string>
     <string name="probe_again">Check again</string>
+    <string name="settings_free">The sliders are free. What this phone reports is shown beside them, not enforced.</string>
+    <string name="settings_reported">This phone reports %1$d to %2$d fps and %3$d to %4$d Mbps at %5$d x %6$d.</string>
+    <string name="settings_beyond">Above what this phone reports. An export at these numbers may drop frames or be refused.</string>
+    <string name="use_reported">Use what this phone reports</string>
     <string name="no_plan">No export plan yet. Run the device check first.</string>
     <string name="label_fps">Frame rate</string>
     <string name="label_bitrate">Bitrate</string>

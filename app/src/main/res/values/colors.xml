@@ -22,6 +22,10 @@
     <color name="line">#FFE4E1DB</color>
     <color name="line_strong">#FFCFCBC3</color>
     <color name="signal">#FF0F766E</color>
+    <!-- The colour field that opens a screen. Deep enough that white text on it
+         passes AA (5.47:1), and still the same family as the accent. -->
+    <color name="signal_deep">#FF0B5F59</color>
+    <color name="on_signal_dim">#FFBFDCD8</color>
     <color name="on_signal">#FFFFFFFF</color>
     <color name="canvas_frame">#FF6E6E73</color>
     <color name="danger">#FFB3261E</color>

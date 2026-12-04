@@ -8,23 +8,24 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import com.neuraproduction.app.core.CrashLog
 import com.neuraproduction.app.core.PlanSummary
 import com.neuraproduction.app.core.Project
 import com.neuraproduction.app.core.ProjectStore
 import com.neuraproduction.app.core.ScoreSummary
 import com.neuraproduction.app.ui.appVersion
 import com.neuraproduction.app.ui.body
-import com.neuraproduction.app.ui.deck
 import com.neuraproduction.app.ui.dp
 import com.neuraproduction.app.ui.editorialCard
-import com.neuraproduction.app.ui.folioLine
+import com.neuraproduction.app.ui.fill
 import com.neuraproduction.app.ui.hint
+import com.neuraproduction.app.ui.masthead
 import com.neuraproduction.app.ui.measureRow
 import com.neuraproduction.app.ui.planRows
+import com.neuraproduction.app.ui.panel
 import com.neuraproduction.app.ui.plusButton
 import com.neuraproduction.app.ui.rule
 import com.neuraproduction.app.ui.sectionMark
-import com.neuraproduction.app.ui.statement
 import com.neuraproduction.app.ui.tab
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -49,31 +50,36 @@ import java.util.Locale
 class HomeActivity : Activity() {
 
     private lateinit var content: LinearLayout
+    private lateinit var mastheadBox: LinearLayout
     private lateinit var dock: LinearLayout
     private var tab = Tab.HOME
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CrashLog.screen("Home")
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(getColor(R.color.paper))
         }
-        root.addView(folioLine(getString(R.string.app_name), "v" + appVersion()))
-
+        // The cover of the app: one colour field, then the data, then the dock, in that
+        // order top to bottom. The masthead is added once here and never rebuilt, so
+        // switching tabs does not restart the colour block.
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), 0, dp(24), dp(8))
         }
-        root.addView(
-            ScrollView(this).apply { addView(content) },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
-        )
-
         dock = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(getColor(R.color.paper))
         }
+
+        mastheadBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(mastheadBox)
+        root.addView(
+            ScrollView(this).apply { addView(content) },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+        )
         root.addView(dock)
 
         setContentView(root)
@@ -81,31 +87,39 @@ class HomeActivity : Activity() {
     }
 
     private fun render() {
+        rebuildMasthead()
         rebuildDock()
         content.removeAllViews()
         val projects = ProjectStore.load(this).sortedByDescending { it.createdAt }
 
         if (tab == Tab.HOME) {
-            content.addView(statement(getString(R.string.home_title)))
-            content.addView(deck(getString(R.string.home_deck)))
-
             content.addView(sectionMark("01", getString(R.string.section_export)))
             val plan = PlanSummary.cached(this)
-            content.addView(if (plan == null) body(getString(R.string.no_plan)) else planRows(plan))
+            content.fill(
+                panel().apply {
+                    if (plan == null) {
+                        fill(body(getString(R.string.no_plan)))
+                    } else {
+                        fill(planRows(plan))
+                    }
+                }
+            )
 
             content.addView(sectionMark("02", getString(R.string.section_speed)))
             val score = ScoreSummary.cached(this)
+            val speedBox = panel()
+            content.fill(speedBox)
             if (score == null) {
-                content.addView(body(getString(R.string.speed_none)))
+                speedBox.fill(body(getString(R.string.speed_none)))
             } else {
-                content.addView(
+                speedBox.fill(
                     measureRow(
                         getString(R.string.label_measured),
                         getString(R.string.value_fps, String.format(Locale.US, "%.1f", score.achievedFps)),
                         R.color.signal
                     )
                 )
-                content.addView(
+                speedBox.fill(
                     measureRow(
                         getString(R.string.label_realtime),
                         getString(
@@ -114,7 +128,7 @@ class HomeActivity : Activity() {
                         )
                     )
                 )
-                content.addView(
+                speedBox.fill(
                     measureRow(
                         getString(R.string.label_frame),
                         getString(R.string.unit_frame, score.width, score.height)
@@ -126,19 +140,34 @@ class HomeActivity : Activity() {
             if (projects.isEmpty()) {
                 content.addView(body(getString(R.string.home_empty)))
             } else {
-                projects.take(RECENT_LIMIT).forEach { content.addView(projectCard(it)) }
+                projects.take(RECENT_LIMIT).forEach { content.fill(projectCard(it)) }
             }
         } else {
-            content.addView(statement(getString(R.string.dock_project)))
-            content.addView(deck(getString(R.string.project_deck)))
             content.addView(sectionMark("01", getString(R.string.section_projects)))
             content.addView(hint(getString(R.string.project_count, projects.size)))
             if (projects.isEmpty()) {
                 content.addView(body(getString(R.string.project_empty)))
             } else {
-                projects.forEach { content.addView(projectCard(it)) }
+                projects.forEach { content.fill(projectCard(it)) }
             }
         }
+    }
+
+    /**
+     * The cover changes with the tab, the way a section opener does in print. A static
+     * header over a screen that has switched to another subject is a header that lies.
+     */
+    private fun rebuildMasthead() {
+        val title = if (tab == Tab.HOME) R.string.home_title else R.string.dock_project
+        val sub = if (tab == Tab.HOME) R.string.home_deck else R.string.project_deck
+        mastheadBox.removeAllViews()
+        mastheadBox.addView(
+            masthead(
+                kicker = getString(R.string.app_name) + " / v" + appVersion(),
+                statement = getString(title),
+                deck = getString(sub),
+            )
+        )
     }
 
     /** Rebuilt on every switch so the underline follows the open tab. A handful of
