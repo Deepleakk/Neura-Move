@@ -10,11 +10,12 @@ import com.neuraproduction.app.effect.ActiveEffect
  * Kenapa versi GLES 2.0: cakupan perangkat paling luas dan cukup untuk seluruh
  * kebutuhan v0 (shader sederhana, satu pass per efek). Naik ke 3.0 hanya kalau ada
  * kebutuhan yang benar-benar menuntutnya.
- * Kenapa RENDERMODE_CONTINUOUSLY: mode on-demand menyembunyikan masalah timing,
- * dan yang diukur di sini justru timing.
+ * Kenapa RENDERMODE_CONTINUOUSLY: mode on-demand menyembunyikan masalah timing, dan
+ * yang diukur di sini justru timing.
  *
- * Perubahan efek harus dikirim lewat queueEvent: objek grafis cuma boleh disentuh
- * dari thread render, dan queueEvent menaruh pekerjaan itu di thread yang benar.
+ * Semua perubahan (efek, ukuran gambar) dikirim lewat queueEvent: objek grafis cuma
+ * boleh disentuh dari thread render, dan queueEvent menaruh pekerjaan itu di thread
+ * yang benar.
  */
 class NeuraSurfaceView(context: Context) : GLSurfaceView(context) {
 
@@ -28,5 +29,9 @@ class NeuraSurfaceView(context: Context) : GLSurfaceView(context) {
 
     fun applyEffects(effects: List<ActiveEffect>) {
         queueEvent { renderer.setEffects(effects) }
+    }
+
+    fun setPicture(width: Int, height: Int) {
+        queueEvent { renderer.setPicture(width, height) }
     }
 }

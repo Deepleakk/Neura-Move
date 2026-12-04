@@ -18,6 +18,17 @@ import com.neuraproduction.app.effect.EffectSpec
 import com.neuraproduction.app.export.EncodeReport
 import com.neuraproduction.app.export.ExportTarget
 import com.neuraproduction.app.export.VideoExporter
+import com.neuraproduction.app.ui.Tone
+import com.neuraproduction.app.ui.body
+import com.neuraproduction.app.ui.dp
+import com.neuraproduction.app.ui.hint
+import com.neuraproduction.app.ui.measureRow
+import com.neuraproduction.app.ui.primaryButton
+import com.neuraproduction.app.ui.readout
+import com.neuraproduction.app.ui.rule
+import com.neuraproduction.app.ui.screenTitle
+import com.neuraproduction.app.ui.sectionLabel
+import com.neuraproduction.app.ui.stateWord
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -26,23 +37,22 @@ import java.util.Locale
 /**
  * Runs the timed test and shows what it measured.
  *
- * Why a separate screen: the test takes seconds, writes a file, and can fail in
- * ways that need explaining. A silent spinner on the settings screen would hide
- * which of those happened.
+ * Why its own screen: the test takes seconds, writes a file and can fail in ways
+ * that need explaining. A silent spinner on the settings screen would hide which of
+ * those happened.
  *
- * Why the numbers are shown next to their own limits: a speed figure without the
- * scene it was measured on invites the wrong conclusion, and this screen is the
- * only place that result is read.
+ * Why the limits are printed next to the number: a speed figure without the scene
+ * it was measured on invites the wrong conclusion, and this screen is the only
+ * place that result is read.
  */
 class StressTestActivity : Activity() {
 
     private lateinit var status: TextView
-    private lateinit var planLine: TextView
-    private lateinit var headline: TextView
-    private lateinit var detail: TextView
+    private lateinit var planRows: LinearLayout
+    private lateinit var readoutView: TextView
+    private lateinit var resultRows: LinearLayout
     private lateinit var run: Button
 
-    private var plan: ExportPlan? = null
     private var target: ExportTarget? = null
     private var effects: List<ActiveEffect> = emptyList()
     private var running = false
@@ -52,81 +62,70 @@ class StressTestActivity : Activity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(getColor(R.color.white))
-            setPadding(dp(24), dp(24), dp(24), dp(16))
+            setBackgroundColor(getColor(R.color.paper))
         }
 
-        root.addView(TextView(this).apply {
-            text = getString(R.string.speed_title)
-            textSize = 22f
-            setTextColor(getColor(R.color.burgundy_700))
-        })
-
-        root.addView(TextView(this).apply {
-            text = getString(R.string.speed_intro)
-            textSize = 12f
-            setTextColor(getColor(R.color.burgundy_600))
-            setPadding(0, dp(6), 0, dp(12))
-        })
-
-        planLine = TextView(this).apply {
-            textSize = 14f
-            setTextColor(getColor(R.color.ink))
-            setPadding(0, 0, 0, dp(6))
-            text = getString(R.string.no_plan)
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(20), dp(24), dp(8))
         }
-        root.addView(planLine)
+        page.addView(sectionLabel(getString(R.string.app_name)))
+        page.addView(rule())
+        page.addView(screenTitle(getString(R.string.speed_title)))
+        page.addView(hint(getString(R.string.speed_intro)))
 
-        status = TextView(this).apply {
-            textSize = 14f
-            setTextColor(getColor(R.color.burgundy_500))
-            setPadding(0, 0, 0, dp(6))
-        }
-        root.addView(status)
+        page.addView(sectionLabel(getString(R.string.section_plan)))
+        planRows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        page.addView(planRows)
 
-        run = Button(this).apply {
-            text = getString(R.string.speed_run)
-            isEnabled = false
-            setOnClickListener { startTest() }
-        }
-        root.addView(run)
+        status = stateWord("", Tone.NEUTRAL)
+        page.addView(status)
 
-        headline = TextView(this).apply {
-            textSize = 22f
-            setTextColor(getColor(R.color.burgundy_700))
-            setPadding(0, dp(14), 0, dp(4))
-        }
-        root.addView(headline)
+        page.addView(sectionLabel(getString(R.string.speed_result_speed)))
+        readoutView = readout("")
+        page.addView(readoutView)
 
-        detail = TextView(this).apply {
-            textSize = 12f
-            setTextColor(getColor(R.color.ink))
+        resultRows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        page.addView(resultRows)
+
+        root.addView(
+            ScrollView(this).apply { addView(page) },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+        )
+
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(8), dp(24), dp(16))
         }
-        root.addView(ScrollView(this).apply { addView(detail) },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        run = primaryButton(getString(R.string.speed_run)) { startTest() }
+        run.isEnabled = false
+        actions.addView(run)
+        root.addView(actions)
 
         setContentView(root)
 
         EncodeReport.cached(this)?.let {
             status.text = getString(R.string.speed_last)
-            detail.text = it
+            resultRows.addView(body(it))
         }
         loadPlan()
     }
 
-    /** The plan is read again instead of restored: the saved profile keeps the
-     * text, and building the target from a stale copy is how a test ends up
-     * measuring settings the sliders no longer show. */
+    /**
+     * The plan is read again instead of restored: the saved profile keeps prose, and
+     * building the target from a stale copy is how a test ends up measuring settings
+     * the sliders no longer show.
+     */
     private fun loadPlan() {
-        setState(State.LOADING, getString(R.string.profile_running))
+        setState(Tone.NEUTRAL, getString(R.string.profile_running))
         Thread {
             val profile = runCatching { DeviceProbe.run(this) }
                 .getOrElse {
                     DeviceProfile(emptyList(), emptyList(), emptyList(), null, it.message ?: "failed")
                 }
             // The test runs the scene with the effects the user switched on, so the
-            // number follows those settings instead of describing a bare pipeline
-            // the app never actually uses.
+            // number follows those settings instead of describing a bare pipeline the
+            // app never actually uses.
             val active = runCatching {
                 ActiveEffect.enabledOf(this, EffectSpec.loadAll(this))
             }.getOrElse {
@@ -135,22 +134,36 @@ class StressTestActivity : Activity() {
             }
             runOnUiThread {
                 if (isFinishing) return@runOnUiThread
-                plan = profile.plan
                 effects = active
                 val p = profile.plan
+                planRows.removeAllViews()
                 if (p == null) {
-                    planLine.text = getString(R.string.no_plan)
-                    setState(State.ERROR, getString(R.string.state_failed) + ": " + (profile.failure ?: ""))
+                    planRows.addView(body(getString(R.string.no_plan)))
+                    setState(Tone.BAD, getString(R.string.state_failed))
+                    run.isEnabled = false
                     return@runOnUiThread
                 }
                 val settings = ExportSettings.load(this, p)
                 val t = ExportTarget.from(p, settings)
                 target = t
-                planLine.text = getString(
-                    R.string.speed_plan, t.codecName, t.width, t.height, t.frameRate,
-                    t.bitrate / 1_000_000
+                planRows.addView(measureRow(getString(R.string.label_encoder), t.codecName))
+                planRows.addView(measureRow(getString(R.string.label_format), t.mime))
+                planRows.addView(
+                    measureRow(
+                        getString(R.string.label_frame),
+                        getString(R.string.unit_frame, t.width, t.height)
+                    )
                 )
-                setState(State.READY, "")
+                planRows.addView(
+                    measureRow(getString(R.string.label_fps), getString(R.string.unit_fps, t.frameRate))
+                )
+                planRows.addView(
+                    measureRow(
+                        getString(R.string.label_bitrate),
+                        getString(R.string.unit_mbps, t.bitrate / 1_000_000)
+                    )
+                )
+                setState(Tone.NEUTRAL, "")
                 run.isEnabled = true
             }
         }.start()
@@ -161,9 +174,10 @@ class StressTestActivity : Activity() {
         if (running) return
         running = true
         run.isEnabled = false
-        headline.text = ""
-        detail.text = ""
-        setState(State.RUNNING, getString(R.string.speed_running, 0, t.frameRate * TEST_DURATION_MS / 1000))
+        readoutView.text = ""
+        resultRows.removeAllViews()
+        val totalFrames = t.frameRate * TEST_DURATION_MS / 1000
+        setState(Tone.NEUTRAL, getString(R.string.speed_running, 0, totalFrames))
 
         val output = outputFile()
         Thread {
@@ -185,12 +199,12 @@ class StressTestActivity : Activity() {
                 result
                     .onSuccess { report ->
                         report.save(this)
-                        setState(State.DONE, "")
+                        setState(Tone.GOOD, getString(R.string.state_done))
                         showResult(report)
                     }
                     .onFailure { error ->
                         setState(
-                            State.ERROR,
+                            Tone.BAD,
                             getString(R.string.speed_error, error.message ?: error.javaClass.simpleName)
                         )
                     }
@@ -199,45 +213,56 @@ class StressTestActivity : Activity() {
     }
 
     private fun showResult(report: EncodeReport) {
-        headline.text = report.headline()
-        detail.text = buildString {
-            append(
-                getString(
-                    R.string.speed_result_target, report.codecName, report.width, report.height,
-                    report.frameRate, report.bitrate / 1_000_000
-                )
+        readoutView.text = String.format(Locale.US, "%.1f fps", report.achievedFps)
+        resultRows.addView(
+            body(getString(R.string.speed_realtime, String.format(Locale.US, "%.2f", report.realtimeFactor)))
+        )
+        resultRows.addView(measureRow(getString(R.string.label_encoder), report.codecName))
+        resultRows.addView(
+            measureRow(getString(R.string.label_frame), getString(R.string.unit_frame, report.width, report.height))
+        )
+        resultRows.addView(measureRow(getString(R.string.label_sent), report.framesSent.toString()))
+        resultRows.addView(
+            measureRow(
+                getString(R.string.label_encoded),
+                report.framesEncoded.toString() + "  " +
+                    getString(
+                        R.string.value_percent,
+                        String.format(Locale.US, "%.0f", report.keptRatio * 100)
+                    )
             )
-            append('\n')
-            append(getString(R.string.speed_result_frames, report.framesSent, report.framesEncoded))
-            append('\n')
-            append(
+        )
+        resultRows.addView(
+            measureRow(getString(R.string.label_total_time), getString(R.string.unit_ms, report.totalMs))
+        )
+        resultRows.addView(
+            measureRow(getString(R.string.label_first_frame), getString(R.string.unit_ms, report.firstFrameMs))
+        )
+        resultRows.addView(
+            measureRow(getString(R.string.label_finish), getString(R.string.unit_ms, report.finishMs))
+        )
+        resultRows.addView(measureRow(getString(R.string.label_dropped), report.droppedFrames.toString()))
+        resultRows.addView(
+            measureRow(
+                getString(R.string.label_file_size),
                 getString(
-                    R.string.speed_result_time, report.totalMs, report.firstFrameMs, report.finishMs
-                )
-            )
-            append('\n')
-            append(getString(R.string.speed_result_dropped, report.droppedFrames))
-            append('\n')
-            append(
-                getString(
-                    R.string.speed_result_file, report.outputPath,
+                    R.string.unit_mb,
                     String.format(Locale.US, "%.1f", report.outputBytes / 1_048_576.0)
                 )
             )
-            append("\n\n")
-            append(getString(R.string.speed_note_scene))
-            append("\n\n")
-            append(getString(R.string.speed_note_heat))
-        }
+        )
+        resultRows.addView(measureRow(getString(R.string.label_file), report.outputPath))
+        resultRows.addView(hint(getString(R.string.speed_note_scene)))
+        resultRows.addView(hint(getString(R.string.speed_note_heat)))
     }
 
     /**
      * Where the test video goes.
      *
-     * Why the media dir and not the app's own files: on Android 11 and later
-     * Android/data is closed to file managers, so a file there could not be
-     * opened by the user at all. Android/media/<package> needs no permission and
-     * stays visible, which is what makes the result checkable by hand.
+     * Why the media folder and not the app's own files: from Android 11 on,
+     * Android/data is closed to file managers, so a file there could not be opened by
+     * the user at all. Android/media/<package> needs no permission and stays visible,
+     * which is what makes the result checkable by hand.
      */
     private fun outputFile(): File {
         val base = getExternalMediaDirs()?.firstOrNull() ?: filesDir
@@ -247,20 +272,19 @@ class StressTestActivity : Activity() {
         return File(dir, "speed-$stamp.mp4")
     }
 
-    private fun setState(state: State, text: String) {
-        status.text = when (state) {
-            State.LOADING -> getString(R.string.state_checking)
-            State.READY -> ""
-            State.RUNNING -> text
-            State.DONE -> getString(R.string.state_done)
-            State.ERROR -> text
-        }
-        status.visibility = if (status.text.isEmpty()) View.GONE else View.VISIBLE
+    private fun setState(tone: Tone, text: String) {
+        status.text = text
+        status.setTextColor(
+            getColor(
+                when (tone) {
+                    Tone.NEUTRAL -> R.color.ink_soft
+                    Tone.GOOD -> R.color.signal
+                    Tone.BAD -> R.color.danger
+                }
+            )
+        )
+        status.visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
     }
-
-    private enum class State { LOADING, READY, RUNNING, DONE, ERROR }
-
-    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private companion object {
         const val TAG = "NeuraStress"

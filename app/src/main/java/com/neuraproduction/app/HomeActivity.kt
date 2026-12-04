@@ -4,29 +4,42 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
 import android.widget.LinearLayout
-import android.widget.TextView
-import com.neuraproduction.app.core.DeviceProfile
+import android.widget.ScrollView
+import com.neuraproduction.app.core.PlanSummary
+import com.neuraproduction.app.core.Project
 import com.neuraproduction.app.core.ProjectStore
+import com.neuraproduction.app.ui.body
+import com.neuraproduction.app.ui.dp
+import com.neuraproduction.app.ui.hint
+import com.neuraproduction.app.ui.panel
+import com.neuraproduction.app.ui.planRows
+import com.neuraproduction.app.ui.plusButton
+import com.neuraproduction.app.ui.rule
+import com.neuraproduction.app.ui.sectionLabel
+import com.neuraproduction.app.ui.tab
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
- * Home with a bottom dock: plus, Home, Project, plus.
+ * Home, with the dock at the bottom.
  *
- * Why the two plus buttons both create a project: that is the layout the owner asked
- * for. They are kept identical on purpose rather than inventing a second function
- * that does not exist yet, and both carry an accessibility name because their label
- * is a symbol.
+ * Why the tabs use an underline and not a filled block: an underline says which tab
+ * is open without turning the dock into two coloured buttons that compete with the
+ * work above them.
  *
- * Why creating a project opens the canvas: a row that leads nowhere would be a dead
- * control, and the canvas is the only real editor surface that exists today.
+ * Why the plus buttons are identical and both create a project: that is the layout
+ * the owner asked for. Two controls with different hidden behaviour would be worse
+ * than two controls with the same honest one, and both carry a description because
+ * their label is a symbol.
  */
 class HomeActivity : Activity() {
 
     private lateinit var content: LinearLayout
-    private lateinit var homeTab: Button
-    private lateinit var projectTab: Button
+    private lateinit var dock: LinearLayout
     private var tab = Tab.HOME
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -34,51 +47,76 @@ class HomeActivity : Activity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(getColor(R.color.white))
+            setBackgroundColor(getColor(R.color.paper))
         }
 
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(24), dp(24), dp(12))
+            setPadding(dp(24), dp(20), dp(24), dp(8))
         }
-        root.addView(content, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
-        ))
+        root.addView(
+            ScrollView(this).apply { addView(content) },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+        )
 
-        root.addView(buildDock())
+        dock = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(getColor(R.color.paper))
+        }
+        root.addView(dock)
+
         setContentView(root)
-
         render()
     }
 
-    private fun buildDock(): LinearLayout {
-        val dock = LinearLayout(this).apply {
+    private fun render() {
+        rebuildDock()
+        content.removeAllViews()
+        val projects = ProjectStore.load(this).sortedByDescending { it.createdAt }
+
+        if (tab == Tab.HOME) {
+            content.addView(sectionLabel(getString(R.string.home_title)))
+            val plan = PlanSummary.cached(this)
+            content.addView(if (plan == null) body(getString(R.string.no_plan)) else planRows(plan))
+
+            content.addView(sectionLabel(getString(R.string.home_recent)))
+            if (projects.isEmpty()) {
+                content.addView(body(getString(R.string.home_empty)))
+            } else {
+                projects.take(RECENT_LIMIT).forEach { content.addView(projectCard(it)) }
+            }
+        } else {
+            content.addView(sectionLabel(getString(R.string.project_count, projects.size)))
+            if (projects.isEmpty()) {
+                content.addView(body(getString(R.string.project_empty)))
+            } else {
+                projects.forEach { content.addView(projectCard(it)) }
+            }
+        }
+    }
+
+    /** Rebuilt on every switch so the underline follows the open tab. A handful of
+     * views, so caching them would cost more than it saves. */
+    private fun rebuildDock() {
+        dock.removeAllViews()
+        dock.addView(rule())
+
+        val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(8), dp(12), dp(12))
+            setPadding(dp(16), dp(6), dp(16), dp(10))
         }
-
-        dock.addView(plusButton())
-        homeTab = tabButton(getString(R.string.dock_home)) { tab = Tab.HOME; render() }
-        dock.addView(homeTab, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        projectTab = tabButton(getString(R.string.dock_project)) { tab = Tab.PROJECT; render() }
-        dock.addView(projectTab, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        dock.addView(plusButton())
-        return dock
-    }
-
-    private fun plusButton(): Button = Button(this).apply {
-        text = "+"
-        textSize = 20f
-        minWidth = dp(52)
-        minHeight = dp(52)
-        contentDescription = getString(R.string.dock_new_project)
-        setOnClickListener { createProject() }
-    }
-
-    private fun tabButton(label: String, action: () -> Unit): Button = Button(this).apply {
-        text = label
-        setOnClickListener { action() }
+        row.addView(plusButton(getString(R.string.dock_new_project)) { createProject() })
+        row.addView(
+            tab(getString(R.string.dock_home), tab == Tab.HOME) { tab = Tab.HOME; render() },
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        )
+        row.addView(
+            tab(getString(R.string.dock_project), tab == Tab.PROJECT) { tab = Tab.PROJECT; render() },
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        )
+        row.addView(plusButton(getString(R.string.dock_new_project)) { createProject() })
+        dock.addView(row)
     }
 
     private fun createProject() {
@@ -88,60 +126,17 @@ class HomeActivity : Activity() {
         render()
     }
 
-    private fun render() {
-        homeTab.setBackgroundColor(if (tab == Tab.HOME) getColor(R.color.burgundy_100) else getColor(R.color.white))
-        projectTab.setBackgroundColor(if (tab == Tab.PROJECT) getColor(R.color.burgundy_100) else getColor(R.color.white))
-
-        content.removeAllViews()
-        val projects = ProjectStore.load(this).sortedByDescending { it.createdAt }
-
-        if (tab == Tab.HOME) {
-            content.addView(title(getString(R.string.home_title)))
-            val plan = DeviceProfile.cachedReport(this)
-            content.addView(line(if (plan == null) getString(R.string.no_plan) else firstPlanLine(plan)))
-            content.addView(section(getString(R.string.home_recent)))
-            if (projects.isEmpty()) {
-                content.addView(line(getString(R.string.home_empty)))
-            } else {
-                projects.take(3).forEach { content.addView(line(it.name)) }
-            }
-        } else {
-            content.addView(title(getString(R.string.dock_project)))
-            content.addView(section(getString(R.string.project_count, projects.size)))
-            if (projects.isEmpty()) {
-                content.addView(line(getString(R.string.project_empty)))
-            } else {
-                projects.forEach { content.addView(line(it.name)) }
-            }
-        }
-    }
-
-    /** Ambil baris encoder dari laporan yang sudah tersimpan, tanpa membuka ulang probe. */
-    private fun firstPlanLine(report: String): String =
-        report.lineSequence().firstOrNull { it.contains("encoder") }?.trim() ?: getString(R.string.no_plan)
-
-    private fun title(text: String): TextView = TextView(this).apply {
-        this.text = text
-        textSize = 24f
-        setTextColor(getColor(R.color.burgundy_700))
-        setPadding(0, 0, 0, dp(6))
-    }
-
-    private fun section(text: String): TextView = TextView(this).apply {
-        this.text = text
-        textSize = 13f
-        setTextColor(getColor(R.color.burgundy_600))
-        setPadding(0, dp(18), 0, dp(6))
-    }
-
-    private fun line(text: String): TextView = TextView(this).apply {
-        this.text = text
-        textSize = 14f
-        setTextColor(getColor(R.color.ink))
-        setPadding(0, dp(4), 0, dp(4))
+    private fun projectCard(project: Project): View {
+        val card = panel()
+        card.addView(body(project.name))
+        card.addView(hint(getString(R.string.project_created, DATE_FORMAT.format(Date(project.createdAt)))))
+        return card
     }
 
     private enum class Tab { HOME, PROJECT }
 
-    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+    private companion object {
+        const val RECENT_LIMIT = 4
+        val DATE_FORMAT = SimpleDateFormat("d MMM yyyy", Locale.US)
+    }
 }

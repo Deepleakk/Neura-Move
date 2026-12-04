@@ -7,16 +7,19 @@ import java.nio.FloatBuffer
 import kotlin.math.sin
 
 /**
- * What the canvas and the export both draw.
+ * What the canvas and the export both draw, until a real timeline exists.
  *
- * Why a gradient and a moving shape instead of a flat colour: a still frame is the
- * cheapest input an encoder can get, so a speed test built on one would report a
- * number no real project can reach.
+ * Why a test pattern of flat blocks: a still frame is the cheapest input an encoder
+ * can get, so a speed test built on one would report a number no real project can
+ * reach. Flat blocks give it hard edges, and the moving shape gives it motion.
  *
- * Why it is not the finished editor yet: one gradient and one moving shape are not
- * a timeline with layers. It is the placeholder this stage draws, so the pipeline
- * can be measured and so effects have something to act on. The speed test repeats
- * that limit on its own result screen.
+ * Why no gradient anywhere: the app is flat by decision, and a placeholder that
+ * leans on a gradient would make the canvas look like a different product the day a
+ * real video is loaded.
+ *
+ * Why this class never clears or sets a viewport: the composer owns the surface, the
+ * letterbox and the clear colour. Two owners of the same state is how a frame ends
+ * up drawn into the wrong rectangle.
  */
 class SceneContent {
 
@@ -44,8 +47,7 @@ class SceneContent {
         0.54f, -0.36f,
     )
 
-    private var width = 1
-    private var height = 1
+    private var aspect = 16f / 9f
 
     val ready: Boolean
         get() = backgroundProgram != GlProgram.NONE && shapeProgram != GlProgram.NONE
@@ -64,19 +66,12 @@ class SceneContent {
         shapeColor = GLES20.glGetUniformLocation(shapeProgram, "uColor")
     }
 
-    fun resize(width: Int, height: Int) {
-        this.width = width.coerceAtLeast(1)
-        this.height = height.coerceAtLeast(1)
-        GLES20.glViewport(0, 0, this.width, this.height)
+    fun setPicture(width: Int, height: Int) {
+        aspect = if (height <= 0) 16f / 9f else width.toFloat() / height.toFloat()
     }
 
     fun draw(timeMs: Long) {
         if (!ready) return
-
-        GLES20.glClearColor(CLEAR[0], CLEAR[1], CLEAR[2], 1f)
-        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
-
-        val aspect = width.toFloat() / height.toFloat()
 
         GLES20.glUseProgram(backgroundProgram)
         GLES20.glUniform1f(backgroundAspect, aspect)
@@ -114,16 +109,13 @@ class SceneContent {
         const val TAG = "NeuraScene"
         const val BYTES_PER_FLOAT = 4
 
-        // Motion matters more than the shape: a moving frame cannot be encoded as
-        // a single repeated picture, so the number reflects real encoder work.
+        // Motion matters more than the shape: a moving frame cannot be encoded as one
+        // repeated picture, so the number reflects real encoder work.
         const val TURN_PER_SECOND = 0.9f
         const val SWAY = 0.32f
         const val SWAY_RATE = 1.7f
 
-        // Same white and burgundy as the interface, so the test file looks like
-        // this app and not like a random colour bar.
-        val CLEAR = floatArrayOf(1f, 1f, 1f)
-        val SHAPE = floatArrayOf(0.396f, 0.098f, 0.169f)
+        val SHAPE = floatArrayOf(0.09f, 0.09f, 0.10f)
 
         const val BACKGROUND_VERTEX = """
             attribute vec2 aPosition;
@@ -139,13 +131,19 @@ class SceneContent {
             uniform float uAspect;
             varying vec2 vUv;
             void main() {
-                vec3 top = vec3(1.0, 1.0, 1.0);
-                vec3 bottom = vec3(0.788, 0.541, 0.631);
-                vec3 c = mix(bottom, top, vUv.y);
-                float dx = (vUv.x - 0.5) * uAspect;
-                float dy = vUv.y - 0.5;
-                float vignette = 1.0 - smoothstep(0.35, 0.95, sqrt(dx * dx + dy * dy));
-                c *= mix(0.78, 1.0, vignette);
+                // Flat concentric bands, no gradient: hard edges moving under the
+                // shape give the encoder real work, and the light centre keeps the
+                // dark shape readable over it.
+                vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0);
+                float box = max(abs(p.x), abs(p.y));
+                vec3 light = vec3(0.98, 0.98, 0.97);
+                vec3 dim = vec3(0.88, 0.87, 0.85);
+                vec3 signal = vec3(0.06, 0.46, 0.43);
+                vec3 ink = vec3(0.09, 0.09, 0.10);
+                vec3 c = light;
+                c = mix(c, dim, step(0.20, box) * step(box, 0.30));
+                c = mix(c, signal, step(0.34, box) * step(box, 0.46));
+                c = mix(c, ink, step(0.50, box));
                 gl_FragColor = vec4(c, 1.0);
             }
         """
@@ -171,7 +169,7 @@ class SceneContent {
             uniform vec3 uColor;
             varying vec2 vLocal;
             void main() {
-                gl_FragColor = vec4(uColor * mix(0.82, 1.12, vLocal.y + 0.5), 1.0);
+                gl_FragColor = vec4(uColor * mix(0.85, 1.10, vLocal.y + 0.5), 1.0);
             }
         """
     }

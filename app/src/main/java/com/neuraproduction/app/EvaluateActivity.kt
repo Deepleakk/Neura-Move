@@ -11,18 +11,29 @@ import android.widget.TextView
 import com.neuraproduction.app.core.DeviceProfile
 import com.neuraproduction.app.core.DeviceProbe
 import com.neuraproduction.app.core.SetupState
+import com.neuraproduction.app.ui.Tone
+import com.neuraproduction.app.ui.body
+import com.neuraproduction.app.ui.dp
+import com.neuraproduction.app.ui.hint
+import com.neuraproduction.app.ui.primaryButton
+import com.neuraproduction.app.ui.reportRows
+import com.neuraproduction.app.ui.rule
+import com.neuraproduction.app.ui.screenTitle
+import com.neuraproduction.app.ui.secondaryButton
+import com.neuraproduction.app.ui.sectionLabel
+import com.neuraproduction.app.ui.stateWord
 
 /**
- * Evaluation step: read what the device reports, show it, then let the user move on.
+ * The device check. It reads what this phone reports and shows it as rows.
  *
- * Why it is its own screen: it is a process with a real result, and a splash screen
- * with a spinner would hide which part failed.
+ * Why its own screen rather than a splash with a spinner: the check can fail, and
+ * when it does the user needs to see which part failed. A spinner that becomes an
+ * error toast hides exactly the information worth having.
  */
 class EvaluateActivity : Activity() {
 
-    private lateinit var status: TextView
-    private lateinit var summary: TextView
-    private lateinit var report: TextView
+    private lateinit var stateText: TextView
+    private lateinit var report: LinearLayout
     private lateinit var open: Button
     private lateinit var retry: Button
     private lateinit var speed: Button
@@ -33,118 +44,107 @@ class EvaluateActivity : Activity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(getColor(R.color.white))
-            setPadding(dp(24), dp(48), dp(24), dp(20))
+            setBackgroundColor(getColor(R.color.paper))
         }
 
-        root.addView(TextView(this).apply {
-            text = getString(R.string.evaluate_title)
-            textSize = 22f
-            setTextColor(getColor(R.color.burgundy_700))
-        })
-
-        status = TextView(this).apply {
-            textSize = 14f
-            setTextColor(getColor(R.color.burgundy_500))
-            setPadding(0, dp(6), 0, dp(10))
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(24), dp(24), dp(8))
         }
-        root.addView(status)
+        page.addView(sectionLabel(getString(R.string.app_name)))
+        page.addView(rule())
+        page.addView(screenTitle(getString(R.string.evaluate_title)))
+        page.addView(hint(getString(R.string.evaluate_note)))
 
-        summary = TextView(this).apply {
-            textSize = 15f
-            setTextColor(getColor(R.color.ink))
-            setPadding(0, 0, 0, dp(12))
-        }
-        root.addView(summary)
+        stateText = stateWord("", Tone.NEUTRAL)
+        page.addView(stateText)
 
-        root.addView(TextView(this).apply {
-            text = getString(R.string.evaluate_note)
-            textSize = 12f
-            setTextColor(getColor(R.color.burgundy_600))
-            setPadding(0, 0, 0, dp(16))
-        })
+        report = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        page.addView(report)
 
-        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        open = Button(this).apply {
-            text = getString(R.string.evaluate_continue)
-            isEnabled = false
-            setOnClickListener {
-                SetupState.markDone(this@EvaluateActivity)
-                startActivity(Intent(this@EvaluateActivity, HomeActivity::class.java))
-                finish()
-            }
+        root.addView(
+            ScrollView(this).apply { addView(page) },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+        )
+
+        // Actions stay put while the report scrolls: the report can be long, and an
+        // action that scrolls away is an action the user has to hunt for.
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(8), dp(24), dp(16))
         }
-        actions.addView(open)
-        retry = Button(this).apply {
-            text = getString(R.string.evaluate_retry)
-            setOnClickListener { startProbe() }
+        speed = secondaryButton(getString(R.string.speed_open)) {
+            startActivity(Intent(this, StressTestActivity::class.java))
         }
-        actions.addView(retry)
+        actions.addView(speed)
+
+        val pair = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        retry = secondaryButton(getString(R.string.evaluate_retry)) { startProbe() }
+        open = primaryButton(getString(R.string.evaluate_continue)) {
+            SetupState.markDone(this)
+            startActivity(Intent(this, HomeActivity::class.java))
+            finish()
+        }
+        pair.addView(retry, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        pair.addView(
+            open,
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                .apply { leftMargin = dp(10) }
+        )
+        actions.addView(pair, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(10) })
+
         root.addView(actions)
-
-        // Its own row: three buttons side by side do not fit a phone width, and a
-        // squashed tap target is worse than an extra line.
-        speed = Button(this).apply {
-            text = getString(R.string.speed_open)
-            isEnabled = false
-            setOnClickListener {
-                startActivity(Intent(this@EvaluateActivity, StressTestActivity::class.java))
-            }
-        }
-        root.addView(speed)
-
-        report = TextView(this).apply {
-            textSize = 12f
-            setTextColor(getColor(R.color.ink))
-            setPadding(0, dp(16), 0, 0)
-        }
-        root.addView(ScrollView(this).apply { addView(report) },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-
         setContentView(root)
+
         startProbe()
     }
 
     private fun startProbe() {
         if (running) return
         running = true
-        setState(State.LOADING, getString(R.string.profile_running))
+        setState(Tone.NEUTRAL, getString(R.string.state_checking))
+        retry.isEnabled = false
+        speed.isEnabled = false
+        open.isEnabled = false
+        report.removeAllViews()
+        report.addView(body(getString(R.string.profile_running)))
 
         Thread {
             val profile = runCatching { DeviceProbe.run(this) }
-                .getOrElse { DeviceProfile(emptyList(), emptyList(), emptyList(), null, it.message ?: "failed") }
-            runOnUiThread {
-                running = false
-                val plan = profile.plan
-                if (plan == null) {
-                    setState(
-                        State.ERROR,
-                        getString(R.string.state_failed) + ": " + (profile.failure ?: "") + "\n\n" + profile.toReport()
-                    )
-                } else {
-                    summary.text = getString(
-                        R.string.evaluate_plan, plan.codecName, plan.width, plan.height,
-                        plan.frameRate, plan.bitrate / 1_000_000
-                    )
-                    setState(State.DONE, profile.toReport())
+                .getOrElse {
+                    DeviceProfile(emptyList(), emptyList(), emptyList(), null, it.message ?: "failed")
                 }
+            runOnUiThread {
+                if (isFinishing) return@runOnUiThread
+                running = false
+                report.removeAllViews()
+                report.addView(reportRows(profile))
+                if (profile.plan == null) {
+                    setState(Tone.BAD, getString(R.string.state_failed))
+                    open.isEnabled = false
+                    speed.isEnabled = false
+                } else {
+                    setState(Tone.GOOD, getString(R.string.state_done))
+                    open.isEnabled = true
+                    speed.isEnabled = true
+                }
+                retry.isEnabled = true
             }
         }.start()
     }
 
-    private fun setState(state: State, text: String) {
-        status.text = when (state) {
-            State.LOADING -> getString(R.string.state_checking)
-            State.DONE -> getString(R.string.state_done)
-            State.ERROR -> getString(R.string.state_failed)
-        }
-        report.text = text
-        open.isEnabled = state == State.DONE
-        retry.isEnabled = state != State.LOADING
-        speed.isEnabled = state == State.DONE
+    private fun setState(tone: Tone, text: String) {
+        stateText.text = text
+        stateText.setTextColor(
+            getColor(
+                when (tone) {
+                    Tone.NEUTRAL -> R.color.ink_soft
+                    Tone.GOOD -> R.color.signal
+                    Tone.BAD -> R.color.danger
+                }
+            )
+        )
     }
-
-    private enum class State { LOADING, DONE, ERROR }
-
-    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 }

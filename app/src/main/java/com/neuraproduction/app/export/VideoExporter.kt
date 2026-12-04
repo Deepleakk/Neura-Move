@@ -76,7 +76,9 @@ class VideoExporter(
 
             composer.apply(effects)
             composer.create()
-            composer.resize(target.width, target.height)
+            // The export surface is exactly the picture, so the grey frame around it
+            // can never appear in the file.
+            composer.resize(target.width, target.height, target.width, target.height)
             check(composer.sceneReady) { "the scene shaders did not compile, see logcat tag NeuraScene" }
 
             val info = MediaCodec.BufferInfo()

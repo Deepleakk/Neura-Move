@@ -1,64 +1,99 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Satu sumber untuk semua teks UI. Aplikasi ini English-only. -->
+    <!--
+      One source for every piece of text in the interface. The app is English only.
+      Section headings are stored in normal case: the small capital treatment lives
+      in the label style, so the text here stays readable.
+    -->
     <string name="app_name">Neura Move</string>
 
+    <!-- First run -->
+    <string name="greeting_title">Motion editing, measured.</string>
     <string name="greeting_body">A 3D motion editor that measures the device it runs on before promising anything.</string>
     <string name="greeting_continue">Continue</string>
     <string name="greeting_note">Next: a check of what this phone can actually encode.</string>
 
-    <string name="evaluate_title">Checking this device</string>
-    <string name="evaluate_note">This step reads what the encoders report. The speed test runs the real export path and times it, so no number here is guessed.</string>
-    <string name="evaluate_plan">This phone will export as %1$s, %2$d x %3$d, %4$d fps, %5$d Mbps.</string>
+    <!-- Device check -->
+    <string name="evaluate_title">This device</string>
+    <string name="evaluate_note">The check reads what the encoders report. The speed test runs the real export path and times it, so no number here is guessed.</string>
     <string name="evaluate_continue">Open home</string>
     <string name="evaluate_retry">Check again</string>
+    <string name="section_device">Device</string>
+    <string name="section_codecs">Codecs considered</string>
+    <string name="section_options">Resolution options</string>
+    <string name="section_plan">Export plan</string>
+    <string name="profile_running">Reading the encoders this phone reports...</string>
 
+    <!-- Home and projects -->
     <string name="dock_home">Home</string>
     <string name="dock_project">Project</string>
     <string name="dock_new_project">New project</string>
-    <string name="home_title">Neura Move</string>
-    <string name="home_empty">No project yet. Use a plus button to start one.</string>
+    <string name="home_title">This phone</string>
+    <string name="home_empty">No project yet. Either plus button starts one.</string>
     <string name="home_recent">Recent</string>
     <string name="project_empty">Nothing here yet. A project you create appears in this list.</string>
     <string name="project_count">%1$d project</string>
     <string name="project_new_name">Project %1$d</string>
-    <string name="editor_settings">Settings</string>
+    <string name="project_created">Created %1$s</string>
+
+    <!-- Editor -->
+    <string name="settings_button">Settings</string>
     <string name="effect_title">Effects</string>
     <string name="effect_none">No effect was found in this build.</string>
-    <string name="effect_param">%1$s: %2$s</string>
 
-    <string name="settings_button">Settings</string>
+    <!-- Settings -->
     <string name="settings_title">Settings</string>
     <string name="section_export">Export</string>
-    <string name="section_device">Device</string>
-    <string name="force_render">Force render</string>
+    <string name="force_render">Force values</string>
     <string name="force_render_note">Own risk. Values above what this device reports can drop frames or fail to encode.</string>
-    <string name="fps_device_max">Frame rate: %1$d fps, this device maximum</string>
-    <string name="fps_within">Frame rate: %1$d fps, inside what this device reports</string>
-    <string name="fps_beyond">Frame rate: %1$d fps, beyond this device maximum of %2$d, forced</string>
-    <string name="bitrate_locked">Bitrate: %1$d Mbps, inside this device range</string>
-    <string name="bitrate_beyond">Bitrate: %1$d Mbps, forced</string>
-    <string name="range_hint">This device reports %1$d to %2$d fps and %3$d to %4$d Mbps at %5$d x %6$d. Sliders reach the app limit of %7$d fps and %8$d Mbps.</string>
+    <string name="fps_device_max">%1$d fps is this device maximum</string>
+    <string name="fps_within">%1$d fps is inside what this device reports</string>
+    <string name="fps_beyond">%1$d fps is beyond this device maximum of %2$d, forced</string>
+    <string name="bitrate_locked">%1$d Mbps is inside this device range</string>
+    <string name="bitrate_beyond">%1$d Mbps is forced</string>
+    <string name="range_hint">This device reports %1$d to %2$d fps and %3$d to %4$d Mbps at %5$d x %6$d. The sliders reach the app limit of %7$d fps and %8$d Mbps.</string>
     <string name="probe_again">Check again</string>
-    <string name="state_checking">Checking...</string>
-    <string name="state_done">Done</string>
-    <string name="state_failed">Failed</string>
-    <string name="profile_running">Checking codecs and device capabilities...</string>
     <string name="no_plan">No export plan yet. Run the device check first.</string>
+    <string name="label_fps">Frame rate</string>
+    <string name="label_bitrate">Bitrate</string>
 
+    <!-- Speed test -->
     <string name="speed_title">Speed test</string>
     <string name="speed_open">Run speed test</string>
     <string name="speed_intro">This draws frames into this phone\'s own encoder and times it. The number comes from the same path an export uses, and it leaves a real video file behind.</string>
     <string name="speed_run">Run test</string>
-    <string name="speed_last">Last result</string>
-    <string name="speed_plan">Plan: %1$s, %2$d x %3$d, %4$d fps, %5$d Mbps</string>
+    <string name="speed_last">Last result, saved</string>
     <string name="speed_running">Running, %1$d of %2$d frames</string>
     <string name="speed_error">The test failed: %1$s</string>
-    <string name="speed_result_target">Encoder: %1$s, %2$d x %3$d, %4$d fps, %5$d Mbps</string>
-    <string name="speed_result_frames">Frames: %1$d sent, %2$d encoded</string>
-    <string name="speed_result_time">Time: %1$d ms in total, first frame after %2$d ms, %3$d ms to finish and write</string>
-    <string name="speed_result_dropped">Frames the encoder did not keep: %1$d</string>
-    <string name="speed_result_file">File: %1$s (%2$s MB)</string>
+    <string name="speed_result_speed">Speed</string>
+    <string name="speed_realtime">%1$s times realtime</string>
     <string name="speed_note_scene">One gradient and one moving shape, with the effects you switched on. Read this as the ceiling of the export path at these settings, not the speed of a finished project.</string>
     <string name="speed_note_heat">Three seconds do not show heat. A long export slows down as the phone warms up.</string>
+
+    <!-- State words. Every state carries a word, never colour alone. -->
+    <string name="state_checking">Checking</string>
+    <string name="state_done">Done</string>
+    <string name="state_failed">Failed</string>
+
+    <!-- Row labels -->
+    <string name="label_encoder">Encoder</string>
+    <string name="label_format">Format</string>
+    <string name="label_frame">Frame</string>
+    <string name="label_sent">Frames sent</string>
+    <string name="label_encoded">Frames encoded</string>
+    <string name="label_total_time">Total time</string>
+    <string name="label_first_frame">First frame</string>
+    <string name="label_finish">Finish and write</string>
+    <string name="label_file">File</string>
+    <string name="label_file_size">File size</string>
+    <string name="label_dropped">Frames not kept</string>
+
+    <!-- Values -->
+    <string name="unit_frame">%1$d x %2$d</string>
+    <string name="unit_fps">%1$d fps</string>
+    <string name="unit_mbps">%1$d Mbps</string>
+    <string name="unit_ms">%1$d ms</string>
+    <string name="unit_mb">%1$s MB</string>
+    <string name="value_percent">%1$s%%</string>
+    <string name="value_none">none</string>
 </resources>

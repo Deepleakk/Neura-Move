@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Why these shapes carry a ripple: a flat rectangle with no press feedback reads
+  as broken on a phone. The ripple is the platform's own way of saying "this was
+  touched", so it is kept even though the surface stays flat.
+  Why 2dp and not a pill: the interface is a panel of controls, and a pill shape
+  would make every control look like a chip.
+-->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#1F000000">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/signal" />
+            <corners android:radius="2dp" />
+        </shape>
+    </item>
+</ripple>

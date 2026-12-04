@@ -46,6 +46,9 @@ data class DeviceProfile(
         runCatching {
             File(context.filesDir, FILE_NAME).writeText(toReport())
         }
+        // The plan is also saved as values, so a screen that shows one number from
+        // it does not have to read that number back out of this text.
+        plan?.let { PlanSummary.save(context, PlanSummary.of(it)) }
     }
 
     companion object {

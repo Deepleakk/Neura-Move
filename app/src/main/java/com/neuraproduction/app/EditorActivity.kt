@@ -4,35 +4,39 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
-import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
 import android.widget.CompoundButton
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.Switch
-import android.widget.TextView
 import com.neuraproduction.app.core.DeviceProfile
 import com.neuraproduction.app.core.DeviceProbe
+import com.neuraproduction.app.core.PlanSummary
 import com.neuraproduction.app.effect.ActiveEffect
 import com.neuraproduction.app.effect.EffectChoice
 import com.neuraproduction.app.effect.EffectSpec
 import com.neuraproduction.app.render.NeuraSurfaceView
+import com.neuraproduction.app.ui.body
+import com.neuraproduction.app.ui.controlRow
+import com.neuraproduction.app.ui.dp
+import com.neuraproduction.app.ui.secondaryButton
+import com.neuraproduction.app.ui.sectionLabel
+import com.neuraproduction.app.ui.toggleRow
 import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
  * The work area: the canvas, and the controls that change what it shows.
  *
- * Why the controls are built from the effect manifests instead of being written
- * out by hand: an effect is added as a file, so its sliders have to appear without
+ * Why the controls are built from the effect manifests instead of being written out
+ * by hand: an effect is added as a file, so its sliders have to appear without
  * anyone editing this screen. If a switch or slider here were hard coded, the
  * "effects are data" decision would only be true on paper.
  *
- * Why the canvas is full bleed with the controls under it: the picture is the
- * product, and a control that covers it cannot be judged.
+ * Why the canvas keeps a minimum height: the picture is the product. A control
+ * panel that grows until the picture is gone has taken over the app.
  */
 class EditorActivity : Activity() {
 
@@ -46,25 +50,31 @@ class EditorActivity : Activity() {
         super.onCreate(savedInstanceState)
         Log.i(TAG, "Neura Move editor started")
 
-        val theme = resolveTheme()
-
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(theme.canvas)
+            setBackgroundColor(getColor(R.color.paper))
         }
 
-        root.addView(buildHeader(theme))
+        root.addView(buildHeader())
 
         surface = NeuraSurfaceView(this).apply {
-            // The picture keeps at least a usable slice of the screen even when
-            // every effect is switched on and their controls are showing.
+            // The picture keeps at least a usable slice of the screen even when every
+            // effect is switched on and all of their controls are showing.
             minimumHeight = dp(MIN_CANVAS_DP)
         }
         root.addView(surface, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
+        // The preview shows the shape of the real output. The stored plan is the only
+        // place that shape is known before a project carries its own size.
+        val picture = PlanSummary.cached(this)
+        surface.setPicture(
+            picture?.width ?: DEFAULT_PICTURE_WIDTH,
+            picture?.height ?: DEFAULT_PICTURE_HEIGHT
+        )
+
         effectStrip = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(8), dp(20), dp(16))
+            setPadding(dp(24), dp(4), dp(24), dp(16))
         }
         root.addView(
             ScrollView(this).apply { addView(effectStrip) },
@@ -83,24 +93,18 @@ class EditorActivity : Activity() {
         }
     }
 
-    private fun buildHeader(theme: Theme): View {
+    private fun buildHeader(): View {
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(dp(24), dp(12), dp(16), dp(10))
-            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(24), dp(14), dp(24), dp(10))
+            gravity = android.view.Gravity.CENTER_VERTICAL
         }
-
-        header.addView(TextView(this).apply {
-            text = getString(R.string.app_name)
-            textSize = 17f
-            setTextColor(theme.inkStrong)
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-
-        header.addView(Button(this).apply {
-            text = getString(R.string.settings_button)
-            setOnClickListener {
-                startActivity(Intent(this@EditorActivity, SettingsActivity::class.java))
-            }
+        header.addView(
+            sectionLabel(getString(R.string.app_name)).apply { setPadding(0, 0, 0, 0) },
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        )
+        header.addView(secondaryButton(getString(R.string.settings_button)) {
+            startActivity(Intent(this, SettingsActivity::class.java))
         })
         return header
     }
@@ -111,11 +115,12 @@ class EditorActivity : Activity() {
         if (specs.isEmpty()) {
             // Honest empty state: nothing was found to show, and saying so beats an
             // empty panel that looks broken.
-            effectStrip.addView(body(getString(R.string.effect_none), R.color.ink))
+            effectStrip.addView(sectionLabel(getString(R.string.effect_title)))
+            effectStrip.addView(body(getString(R.string.effect_none)))
             return
         }
 
-        effectStrip.addView(heading(getString(R.string.effect_title), 14f, R.color.burgundy_600))
+        effectStrip.addView(sectionLabel(getString(R.string.effect_title)))
 
         for (spec in specs) {
             val choice = choices.getValue(spec.id)
@@ -126,24 +131,26 @@ class EditorActivity : Activity() {
             }
 
             val toggle = Switch(this).apply {
-                text = spec.name
-                setTextColor(getColor(R.color.ink))
                 isChecked = choice.enabled
+                contentDescription = spec.name
                 setOnCheckedChangeListener { _: CompoundButton, checked: Boolean ->
                     params.visibility = if (checked) View.VISIBLE else View.GONE
                     change(spec.id) { it.copy(enabled = checked) }
                 }
             }
-            effectStrip.addView(toggle)
+            effectStrip.addView(toggleRow(spec.name, toggle))
 
             for (param in spec.params) {
-                val label = body("", R.color.ink)
                 val bar = SeekBar(this).apply { max = STEPS }
+                val row = controlRow(
+                    label = param.label,
+                    value = format(choices.getValue(spec.id).valueOf(param)),
+                    control = bar
+                )
                 val show = {
                     val value = choices.getValue(spec.id).valueOf(param)
-                    label.text = getString(R.string.effect_param, param.label, format(value))
-                    bar.progress =
-                        ((value - param.min) / (param.max - param.min) * STEPS).roundToInt()
+                    row.value.text = format(value)
+                    bar.progress = ((value - param.min) / (param.max - param.min) * STEPS).roundToInt()
                     Unit
                 }
                 bar.setOnSeekBarChangeListener(onChange { progress ->
@@ -153,8 +160,7 @@ class EditorActivity : Activity() {
                     }
                     show()
                 })
-                params.addView(label)
-                params.addView(bar)
+                params.addView(row.view)
                 show()
             }
 
@@ -195,32 +201,11 @@ class EditorActivity : Activity() {
 
     private fun format(value: Float): String = String.format(Locale.US, "%.2f", value)
 
-    private fun heading(text: String, size: Float, color: Int): TextView = TextView(this).apply {
-        this.text = text
-        textSize = size
-        setTextColor(getColor(color))
-        setPadding(0, 0, 0, dp(4))
-    }
-
-    private fun body(text: String, color: Int): TextView = TextView(this).apply {
-        this.text = text
-        textSize = 13f
-        setTextColor(getColor(color))
-        setPadding(0, dp(4), 0, 0)
-    }
-
-    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
-
-    private fun resolveTheme(): Theme = Theme(
-        canvas = getColor(R.color.white),
-        inkStrong = getColor(R.color.burgundy_700),
-    )
-
-    private data class Theme(val canvas: Int, val inkStrong: Int)
-
     private companion object {
         const val TAG = "NeuraMove"
         const val STEPS = 100
-        const val MIN_CANVAS_DP = 200
+        const val MIN_CANVAS_DP = 210
+        const val DEFAULT_PICTURE_WIDTH = 1920
+        const val DEFAULT_PICTURE_HEIGHT = 1080
     }
 }

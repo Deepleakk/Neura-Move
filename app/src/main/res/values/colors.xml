@@ -1,14 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="white">#FFFFFFFF</color>
-    <color name="ink">#FF1A1A1C</color>
-    <color name="burgundy_900">#2B0A11</color>
-    <color name="burgundy_800">#45111D</color>
-    <color name="burgundy_700">#65192B</color>
-    <color name="burgundy_600">#87223A</color>
-    <color name="burgundy_500">#A62B49</color>
-    <color name="burgundy_400">#C25470</color>
-    <color name="burgundy_300">#DA8298</color>
-    <color name="burgundy_200">#ECB4C3</color>
-    <color name="burgundy_100">#F8DCE4</color>
+    <!--
+      Palette: warm paper, near black ink, one signal accent.
+
+      Why teal for the accent and not a red family: this accent sits next to the
+      picture being judged, and a warm red surround pulls the eye's white balance
+      so the picture looks colder than it is. Teal is neutral against skin tones
+      and stays readable on paper (5.25:1).
+
+      Why paper and not pure white: a pure white shell glares on a phone held
+      close and makes the work area edge invisible. Warm off-white separates the
+      controls from the picture without a shadow or a border.
+
+      Neutrals (paper, ink, line) do not count toward the 2-3 core colours; the
+      core is paper + ink + signal.
+    -->
+    <color name="paper">#FFFBFAF8</color>
+    <color name="paper_dim">#FFF4F2EE</color>
+    <color name="ink">#FF17161A</color>
+    <color name="ink_soft">#FF5C5A63</color>
+    <color name="line">#FFE4E1DB</color>
+    <color name="line_strong">#FFCFCBC3</color>
+    <color name="signal">#FF0F766E</color>
+    <color name="on_signal">#FFFFFFFF</color>
+    <color name="canvas_frame">#FF2E2E31</color>
+    <color name="danger">#FFB3261E</color>
 </resources>

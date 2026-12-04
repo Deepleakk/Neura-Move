@@ -3,6 +3,7 @@ package com.neuraproduction.app
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.CompoundButton
@@ -13,34 +14,49 @@ import android.widget.Switch
 import android.widget.TextView
 import com.neuraproduction.app.core.DeviceProfile
 import com.neuraproduction.app.core.DeviceProbe
+import com.neuraproduction.app.core.ExportPlan
 import com.neuraproduction.app.core.ExportSettings
+import com.neuraproduction.app.ui.ControlRow
+import com.neuraproduction.app.ui.Tone
+import com.neuraproduction.app.ui.controlRow
+import com.neuraproduction.app.ui.dp
+import com.neuraproduction.app.ui.hint
+import com.neuraproduction.app.ui.reportRows
+import com.neuraproduction.app.ui.rule
+import com.neuraproduction.app.ui.screenTitle
+import com.neuraproduction.app.ui.secondaryButton
+import com.neuraproduction.app.ui.sectionLabel
+import com.neuraproduction.app.ui.stateWord
+import com.neuraproduction.app.ui.toggleRow
 
 /**
- * Settings: export choice plus the device report.
+ * Settings: the export choice, then the device report.
  *
- * Why one screen with two sections instead of two header buttons: two long buttons
- * do not fit a phone header next to the app name, and one destination with two
- * labelled sections stays readable.
+ * Why the sliders sit under a "force" switch: the automatic values are what the
+ * device reports, not a suggestion. Letting someone drag a value that the app is
+ * going to ignore would be a control that does nothing.
  *
- * Why the sliders are disabled until Force render is on: the automatic values are
- * what the device reports, not a suggestion. Letting the user drag them while the
- * toggle is off would silently change nothing.
+ * Why the report is read again on open instead of restored from the saved text: a
+ * screen that shows values from a probe needs the values themselves, and the saved
+ * copy is prose. The probe is a codec list read, not an encode, so it is cheap.
  */
 class SettingsActivity : Activity() {
 
     private lateinit var forceSwitch: Switch
     private lateinit var forceNote: TextView
-    private lateinit var fpsLabel: TextView
-    private lateinit var bitrateLabel: TextView
+    private lateinit var fpsRow: ControlRow
+    private lateinit var bitrateRow: ControlRow
+    private lateinit var fpsNote: TextView
+    private lateinit var bitrateNote: TextView
     private lateinit var rangeHint: TextView
     private lateinit var fpsBar: SeekBar
     private lateinit var bitrateBar: SeekBar
     private lateinit var status: TextView
-    private lateinit var report: TextView
+    private lateinit var report: LinearLayout
     private lateinit var rerun: Button
     private lateinit var speed: Button
 
-    private var plan: com.neuraproduction.app.core.ExportPlan? = null
+    private var plan: ExportPlan? = null
     private var settings = ExportSettings(false, 30, 12_000_000)
     private var running = false
 
@@ -50,90 +66,98 @@ class SettingsActivity : Activity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(getColor(R.color.white))
-            setPadding(dp(24), dp(18), dp(24), dp(12))
+            setBackgroundColor(getColor(R.color.paper))
         }
 
-        root.addView(heading(getString(R.string.settings_title), 20f, R.color.burgundy_700))
-        root.addView(heading(getString(R.string.section_export), 14f, R.color.burgundy_600))
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(20), dp(24), dp(8))
+        }
+        page.addView(sectionLabel(getString(R.string.app_name)))
+        page.addView(rule())
+        page.addView(screenTitle(getString(R.string.settings_title)))
+
+        page.addView(sectionLabel(getString(R.string.section_export)))
 
         forceSwitch = Switch(this).apply {
-            text = getString(R.string.force_render)
-            setTextColor(getColor(R.color.ink))
             setOnCheckedChangeListener { _: CompoundButton, checked: Boolean ->
                 settings = settings.copy(force = checked)
                 settings.save(this@SettingsActivity)
                 applyMode()
             }
         }
-        root.addView(forceSwitch)
+        page.addView(toggleRow(getString(R.string.force_render), forceSwitch))
 
-        forceNote = body(getString(R.string.force_render_note), R.color.burgundy_700)
-        root.addView(forceNote)
+        forceNote = hint(getString(R.string.force_render_note))
+        page.addView(forceNote)
 
-        rangeHint = body("", R.color.burgundy_600)
-        root.addView(rangeHint)
+        rangeHint = hint("")
+        page.addView(rangeHint)
 
-        fpsLabel = body("", R.color.ink)
-        root.addView(fpsLabel)
         fpsBar = SeekBar(this).apply {
             setOnSeekBarChangeListener(onChange { progress ->
                 val p = plan
                 val floor = (p?.fpsMin ?: 1).coerceAtLeast(1)
                 val allowed = if (settings.force) (p?.fpsCeiling ?: 120) else (p?.fpsMax ?: 60)
-                val value = (floor + progress).coerceAtMost(allowed)
-                settings = settings.copy(fps = value)
+                settings = settings.copy(fps = (floor + progress).coerceAtMost(allowed))
                 settings.save(this@SettingsActivity)
             })
         }
-        root.addView(fpsBar)
+        fpsRow = controlRow(getString(R.string.label_fps), "", fpsBar)
+        page.addView(fpsRow.view)
 
-        bitrateLabel = body("", R.color.ink)
-        root.addView(bitrateLabel)
+        fpsNote = hint("")
+        page.addView(fpsNote)
+
         bitrateBar = SeekBar(this).apply {
             setOnSeekBarChangeListener(onChange { progress ->
                 val p = plan
                 val floor = ((p?.bitrateMin ?: 1_000_000) / 1_000_000).coerceAtLeast(1)
-                val allowed = if (settings.force) (p?.bitrateCeiling ?: 50_000_000) else (p?.bitrateMax ?: 50_000_000)
-                val value = (floor + progress) * 1_000_000
-                settings = settings.copy(bitrate = value.coerceAtMost(allowed))
+                val allowed = if (settings.force) {
+                    p?.bitrateCeiling ?: 50_000_000
+                } else {
+                    p?.bitrateMax ?: 50_000_000
+                }
+                settings = settings.copy(bitrate = ((floor + progress) * 1_000_000).coerceAtMost(allowed))
                 settings.save(this@SettingsActivity)
             })
         }
-        root.addView(bitrateBar)
+        bitrateRow = controlRow(getString(R.string.label_bitrate), "", bitrateBar)
+        page.addView(bitrateRow.view)
 
-        root.addView(heading(getString(R.string.section_device), 14f, R.color.burgundy_600))
+        bitrateNote = hint("")
+        page.addView(bitrateNote)
 
-        status = body("", R.color.burgundy_500)
-        root.addView(status)
+        page.addView(sectionLabel(getString(R.string.section_device)))
+        status = stateWord("", Tone.NEUTRAL)
+        page.addView(status)
 
-        rerun = Button(this).apply {
-            text = getString(R.string.probe_again)
-            setOnClickListener { startProbe() }
+        report = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        page.addView(report)
+
+        root.addView(
+            ScrollView(this).apply { addView(page) },
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+        )
+
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(24), dp(8), dp(24), dp(16))
         }
-        root.addView(rerun)
-
-        speed = Button(this).apply {
-            text = getString(R.string.speed_open)
-            isEnabled = false
-            setOnClickListener {
-                startActivity(Intent(this@SettingsActivity, StressTestActivity::class.java))
-            }
+        rerun = secondaryButton(getString(R.string.probe_again)) { startProbe() }
+        speed = secondaryButton(getString(R.string.speed_open)) {
+            startActivity(Intent(this, StressTestActivity::class.java))
         }
-        root.addView(speed)
-
-        report = body("", R.color.ink)
-        root.addView(ScrollView(this).apply { addView(report) },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        actions.addView(rerun, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        actions.addView(
+            speed,
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                .apply { leftMargin = dp(10) }
+        )
+        root.addView(actions)
 
         setContentView(root)
-
-        val cached = DeviceProfile.cachedReport(this)
-        if (cached != null) {
-            setProbeState(State.DONE, cached)
-        } else {
-            startProbe()
-        }
+        startProbe()
     }
 
     private fun onChange(apply: (Int) -> Unit) = object : SeekBar.OnSeekBarChangeListener {
@@ -142,6 +166,7 @@ class SettingsActivity : Activity() {
             apply(progress)
             applyMode()
         }
+
         override fun onStartTrackingTouch(bar: SeekBar) = Unit
         override fun onStopTrackingTouch(bar: SeekBar) = Unit
     }
@@ -149,36 +174,43 @@ class SettingsActivity : Activity() {
     private fun startProbe() {
         if (running) return
         running = true
-        setProbeState(State.LOADING, getString(R.string.profile_running))
+        setProbeState(Tone.NEUTRAL, getString(R.string.profile_running))
 
         Thread {
             val profile = runCatching { DeviceProbe.run(this) }
-                .getOrElse { DeviceProfile(emptyList(), emptyList(), emptyList(), null, it.message ?: "failed") }
+                .getOrElse {
+                    DeviceProfile(emptyList(), emptyList(), emptyList(), null, it.message ?: "failed")
+                }
             runOnUiThread {
+                if (isFinishing) return@runOnUiThread
                 running = false
                 plan = profile.plan
                 settings = ExportSettings.load(this, plan)
+                report.removeAllViews()
+                report.addView(reportRows(profile))
                 if (profile.plan == null && profile.failure != null) {
-                    setProbeState(
-                        State.ERROR,
-                        getString(R.string.state_failed) + ": " + profile.failure + "\n\n" + profile.toReport()
-                    )
+                    setProbeState(Tone.BAD, getString(R.string.state_failed))
                 } else {
-                    setProbeState(State.DONE, profile.toReport())
+                    setProbeState(Tone.GOOD, getString(R.string.state_done))
                 }
                 applyMode()
             }
         }.start()
     }
 
-    private fun setProbeState(state: State, text: String) {
-        status.text = when (state) {
-            State.LOADING -> getString(R.string.state_checking)
-            State.DONE -> getString(R.string.state_done)
-            State.ERROR -> getString(R.string.state_failed)
-        }
-        report.text = text
-        rerun.isEnabled = state != State.LOADING
+    private fun setProbeState(tone: Tone, text: String) {
+        status.text = text
+        status.setTextColor(
+            getColor(
+                when (tone) {
+                    Tone.NEUTRAL -> R.color.ink_soft
+                    Tone.GOOD -> R.color.signal
+                    Tone.BAD -> R.color.danger
+                }
+            )
+        )
+        rerun.isEnabled = tone != Tone.NEUTRAL
+        speed.isEnabled = tone == Tone.GOOD
     }
 
     /**
@@ -193,16 +225,17 @@ class SettingsActivity : Activity() {
             forceSwitch.isEnabled = false
             fpsBar.isEnabled = false
             bitrateBar.isEnabled = false
-            speed.isEnabled = false
-            fpsLabel.text = getString(R.string.no_plan)
-            bitrateLabel.text = ""
+            fpsRow.value.text = ""
+            bitrateRow.value.text = ""
             rangeHint.text = ""
-            forceNote.visibility = android.view.View.GONE
+            fpsNote.visibility = View.GONE
+            bitrateNote.visibility = View.GONE
+            forceNote.visibility = View.GONE
             return
         }
 
         forceSwitch.isEnabled = true
-        forceNote.visibility = if (settings.force) android.view.View.VISIBLE else android.view.View.GONE
+        forceNote.visibility = if (settings.force) View.VISIBLE else View.GONE
 
         // Skala slider selalu penuh sampai batas aplikasi, bukan berhenti di batas
         // perangkat. Batas perangkat jadi POSISI di trek, bukan ujung trek, supaya
@@ -220,7 +253,6 @@ class SettingsActivity : Activity() {
             p.width, p.height, fpsCeil, mbCeil
         )
 
-        // Batas geser: mode auto berhenti di batas perangkat, mode paksa sampai plafon aplikasi.
         val fpsAllowedMax = if (settings.force) fpsCeil else p.fpsMax.coerceIn(fpsFloor, fpsCeil)
         val mbAllowedMax = if (settings.force) mbCeil else (p.bitrateMax / 1_000_000).coerceIn(mbFloor, mbCeil)
 
@@ -236,35 +268,22 @@ class SettingsActivity : Activity() {
         bitrateBar.progress = mbWanted - mbFloor
         fpsBar.isEnabled = true
         bitrateBar.isEnabled = true
-        speed.isEnabled = true
 
-        fpsLabel.text = when {
+        fpsRow.value.text = getString(R.string.unit_fps, fpsWanted)
+        bitrateRow.value.text = getString(R.string.unit_mbps, mbWanted)
+
+        fpsNote.text = when {
             fpsWanted > p.fpsMax -> getString(R.string.fps_beyond, fpsWanted, p.fpsMax)
             fpsWanted == p.fpsMax -> getString(R.string.fps_device_max, fpsWanted)
             else -> getString(R.string.fps_within, fpsWanted)
         }
-        bitrateLabel.text = if (settings.force && mbWanted > p.bitrateMax / 1_000_000) {
+        fpsNote.visibility = View.VISIBLE
+
+        bitrateNote.text = if (settings.force && mbWanted > p.bitrateMax / 1_000_000) {
             getString(R.string.bitrate_beyond, mbWanted)
         } else {
             getString(R.string.bitrate_locked, mbWanted)
         }
+        bitrateNote.visibility = View.VISIBLE
     }
-
-    private fun heading(text: String, size: Float, color: Int): TextView = TextView(this).apply {
-        this.text = text
-        textSize = size
-        setTextColor(getColor(color))
-        setPadding(0, dp(14), 0, dp(6))
-    }
-
-    private fun body(text: String, color: Int): TextView = TextView(this).apply {
-        this.text = text
-        textSize = 13f
-        setTextColor(getColor(color))
-        setPadding(0, dp(6), 0, dp(6))
-    }
-
-    private enum class State { LOADING, DONE, ERROR }
-
-    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 }
