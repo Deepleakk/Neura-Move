@@ -75,14 +75,28 @@ class SettingsActivity : Activity() {
         fpsLabel = body("", R.color.ink)
         root.addView(fpsLabel)
         fpsBar = SeekBar(this).apply {
-            setOnSeekBarChangeListener(onChange { progress -> settings = settings.copy(fps = progress); settings.save(this@SettingsActivity) })
+            setOnSeekBarChangeListener(onChange { progress ->
+                val p = plan
+                val floor = (p?.fpsMin ?: 1).coerceAtLeast(1)
+                val allowed = if (settings.force) (p?.fpsCeiling ?: 120) else (p?.fpsMax ?: 60)
+                val value = (floor + progress).coerceAtMost(allowed)
+                settings = settings.copy(fps = value)
+                settings.save(this@SettingsActivity)
+            })
         }
         root.addView(fpsBar)
 
         bitrateLabel = body("", R.color.ink)
         root.addView(bitrateLabel)
         bitrateBar = SeekBar(this).apply {
-            setOnSeekBarChangeListener(onChange { progress -> settings = settings.copy(bitrate = progress * 1_000_000); settings.save(this@SettingsActivity) })
+            setOnSeekBarChangeListener(onChange { progress ->
+                val p = plan
+                val floor = ((p?.bitrateMin ?: 1_000_000) / 1_000_000).coerceAtLeast(1)
+                val allowed = if (settings.force) (p?.bitrateCeiling ?: 50_000_000) else (p?.bitrateMax ?: 50_000_000)
+                val value = (floor + progress) * 1_000_000
+                settings = settings.copy(bitrate = value.coerceAtMost(allowed))
+                settings.save(this@SettingsActivity)
+            })
         }
         root.addView(bitrateBar)
 
@@ -178,33 +192,48 @@ class SettingsActivity : Activity() {
         forceSwitch.isEnabled = true
         forceNote.visibility = if (settings.force) android.view.View.VISIBLE else android.view.View.GONE
 
-        val fpsMin = p.fpsMin
-        val fpsMax = maxOf(p.fpsMax, fpsMin + 1)
-        val mbMin = p.bitrateMin / 1_000_000
-        val mbMax = maxOf(p.bitrateMax / 1_000_000, mbMin + 1)
+        // Skala slider selalu penuh sampai batas aplikasi, bukan berhenti di batas
+        // perangkat. Batas perangkat jadi POSISI di trek, bukan ujung trek, supaya
+        // terlihat seberapa jauh perangkat ini dari plafon aplikasi.
+        val fpsFloor = p.fpsMin.coerceAtLeast(1)
+        val fpsCeil = p.fpsCeiling.coerceAtLeast(fpsFloor + 1)
+        val mbFloor = (p.bitrateMin / 1_000_000).coerceAtLeast(1)
+        val mbCeil = (p.bitrateCeiling / 1_000_000).coerceAtLeast(mbFloor + 1)
 
-        fpsBar.max = fpsMax - fpsMin
-        bitrateBar.max = mbMax - mbMin
-        rangeHint.text = getString(R.string.range_hint, fpsMin, fpsMax, mbMin, mbMax, p.width, p.height)
+        fpsBar.max = fpsCeil - fpsFloor
+        bitrateBar.max = mbCeil - mbFloor
 
-        if (settings.force) {
-            val fps = settings.fps.coerceIn(fpsMin, fpsMax)
-            val mb = (settings.bitrate / 1_000_000).coerceIn(mbMin, mbMax)
-            settings = settings.copy(fps = fps, bitrate = mb * 1_000_000)
-            fpsBar.progress = fps - fpsMin
-            bitrateBar.progress = mb - mbMin
-            fpsLabel.text = getString(R.string.forced_fps, fps)
-            bitrateLabel.text = getString(R.string.forced_bitrate, mb)
-            fpsBar.isEnabled = true
-            bitrateBar.isEnabled = true
+        rangeHint.text = getString(
+            R.string.range_hint, p.fpsMin, p.fpsMax, mbFloor, p.bitrateMax / 1_000_000,
+            p.width, p.height, fpsCeil, mbCeil
+        )
+
+        // Batas geser: mode auto berhenti di batas perangkat, mode paksa sampai plafon aplikasi.
+        val fpsAllowedMax = if (settings.force) fpsCeil else p.fpsMax.coerceIn(fpsFloor, fpsCeil)
+        val mbAllowedMax = if (settings.force) mbCeil else (p.bitrateMax / 1_000_000).coerceIn(mbFloor, mbCeil)
+
+        val fpsWanted = when {
+            settings.force -> settings.fps
+            settings.fps == 0 -> p.frameRate
+            else -> settings.fps
+        }.coerceIn(fpsFloor, fpsAllowedMax)
+        val mbWanted = (settings.bitrate / 1_000_000).coerceIn(mbFloor, mbAllowedMax)
+
+        settings = settings.copy(fps = fpsWanted, bitrate = mbWanted * 1_000_000)
+        fpsBar.progress = fpsWanted - fpsFloor
+        bitrateBar.progress = mbWanted - mbFloor
+        fpsBar.isEnabled = true
+        bitrateBar.isEnabled = true
+
+        fpsLabel.text = when {
+            fpsWanted > p.fpsMax -> getString(R.string.fps_beyond, fpsWanted, p.fpsMax)
+            fpsWanted == p.fpsMax -> getString(R.string.fps_device_max, fpsWanted)
+            else -> getString(R.string.fps_within, fpsWanted)
+        }
+        bitrateLabel.text = if (settings.force && mbWanted > p.bitrateMax / 1_000_000) {
+            getString(R.string.bitrate_beyond, mbWanted)
         } else {
-            settings = settings.copy(fps = p.frameRate, bitrate = p.bitrate)
-            fpsBar.progress = p.frameRate.coerceIn(fpsMin, fpsMax) - fpsMin
-            bitrateBar.progress = (p.bitrate / 1_000_000).coerceIn(mbMin, mbMax) - mbMin
-            fpsLabel.text = getString(R.string.auto_fps, p.frameRate)
-            bitrateLabel.text = getString(R.string.auto_bitrate, p.bitrate / 1_000_000)
-            fpsBar.isEnabled = false
-            bitrateBar.isEnabled = false
+            getString(R.string.bitrate_locked, mbWanted)
         }
     }
 

@@ -215,6 +215,8 @@ object DeviceProbe {
             fpsMax = fpsMax,
             bitrateMin = bitrateMin,
             bitrateMax = bitrateMax,
+            fpsCeiling = MAX_FPS,
+            bitrateCeiling = MAX_BITRATE,
             supported = supported.toString(),
             reason = reason.toString(),
         )
