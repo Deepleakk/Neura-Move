@@ -217,8 +217,17 @@ class StressTestActivity : Activity() {
         }
     }
 
+    /**
+     * Where the test video goes.
+     *
+     * Why the media dir and not the app's own files: on Android 11 and later
+     * Android/data is closed to file managers, so a file there could not be
+     * opened by the user at all. Android/media/<package> needs no permission and
+     * stays visible, which is what makes the result checkable by hand.
+     */
     private fun outputFile(): File {
-        val dir = getExternalFilesDir(EXPORT_DIR) ?: File(filesDir, EXPORT_DIR)
+        val base = getExternalMediaDirs()?.firstOrNull() ?: filesDir
+        val dir = File(base, EXPORT_DIR)
         if (!dir.exists()) dir.mkdirs()
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         return File(dir, "speed-$stamp.mp4")
