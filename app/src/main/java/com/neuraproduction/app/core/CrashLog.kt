@@ -1,6 +1,6 @@
 package com.neuraproduction.app.core
 
-import android.app.Application
+import android.content.Context
 import android.os.Build
 import java.io.File
 import java.io.PrintWriter
@@ -15,6 +15,9 @@ import java.util.Locale
  * Why this exists: the first real crash of this app cost a day of guessing because
  * the phone had no way to hand over a stack trace. A log file that survives the crash
  * is not a nice extra, it is the only feedback channel this project has.
+ *
+ * Why every entry point takes a Context and not an Application: a screen has to be
+ * able to read the last crash, and an activity is not an application.
  *
  * Why the media folder: from Android 11 on, Android/data is closed to file managers,
  * so a crash written there could not be sent anywhere. Android/media/<package> needs
@@ -33,20 +36,20 @@ object CrashLog {
         screen = name
     }
 
-    fun install(app: Application) {
+    fun install(context: Context) {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
-            runCatching { write(app, thread, error) }
+            runCatching { write(context, thread, error) }
             // Whatever was installed before still runs: this observes, it does not
             // replace the platform's own handling.
             previous?.uncaughtException(thread, error)
         }
     }
 
-    fun latest(app: Application): File? = crashFiles(app).maxByOrNull { it.lastModified() }
+    fun latest(context: Context): File? = crashFiles(context).maxByOrNull { it.lastModified() }
 
-    fun summary(app: Application): String? {
-        val file = latest(app) ?: return null
+    fun summary(context: Context): String? {
+        val file = latest(context) ?: return null
         val text = runCatching { file.readText() }.getOrNull() ?: return null
         // The header plus the exception line is enough to see what happened; the whole
         // trace is in the file for the person who wants it.
@@ -56,7 +59,7 @@ object CrashLog {
         return (head + first).joinToString("\n")
     }
 
-    private fun write(app: Application, thread: Thread, error: Throwable) {
+    private fun write(context: Context, thread: Thread, error: Throwable) {
         val trace = StringWriter().also { sw ->
             PrintWriter(sw).use { error.printStackTrace(it) }
         }.toString()
@@ -64,7 +67,7 @@ object CrashLog {
         val text = buildString {
             append("NEURA MOVE CRASH\n")
             append("time    : ").append(timestamp()).append('\n')
-            append("version : ").append(version(app)).append('\n')
+            append("version : ").append(version(context)).append('\n')
             append("screen  : ").append(screen).append('\n')
             append("thread  : ").append(thread.name).append('\n')
             append("device  : ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
@@ -75,7 +78,7 @@ object CrashLog {
         }
 
         val name = "crash-" + System.currentTimeMillis() + ".txt"
-        for (dir in folders(app)) {
+        for (dir in folders(context)) {
             val file = File(dir, name)
             val written = runCatching {
                 dir.mkdirs()
@@ -86,22 +89,22 @@ object CrashLog {
         }
     }
 
-    private fun folders(app: Application): List<File> {
+    private fun folders(context: Context): List<File> {
         val out = ArrayList<File>(3)
-        app.getExternalMediaDirs()?.firstOrNull()?.let { out.add(File(it, DIR_NAME)) }
-        app.getExternalFilesDir(null)?.let { out.add(it) }
-        out.add(app.filesDir)
+        context.getExternalMediaDirs()?.firstOrNull()?.let { out.add(File(it, DIR_NAME)) }
+        context.getExternalFilesDir(null)?.let { out.add(it) }
+        out.add(context.filesDir)
         return out
     }
 
-    private fun crashFiles(app: Application): List<File> =
-        folders(app).flatMap { dir ->
+    private fun crashFiles(context: Context): List<File> =
+        folders(context).flatMap { dir ->
             runCatching { dir.listFiles { f -> f.name.startsWith("crash-") }?.toList().orEmpty() }
                 .getOrDefault(emptyList())
         }
 
-    private fun version(app: Application): String = runCatching {
-        app.packageManager.getPackageInfo(app.packageName, 0).versionName.orEmpty()
+    private fun version(context: Context): String = runCatching {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
     }.getOrDefault("?")
 
     private fun timestamp(): String =
