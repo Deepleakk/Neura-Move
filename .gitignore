@@ -9,3 +9,9 @@ local.properties
 captures/
 .externalNativeBuild/
 .cxx/
+
+# Signing material never belongs in the repository.
+keystore/
+*.jks
+*.p12
+*.keystore

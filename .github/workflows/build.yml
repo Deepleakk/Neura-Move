@@ -22,11 +22,36 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build debug APK
-        run: gradle assembleDebug --no-daemon --stacktrace
+      # The key is stored as a secret so the repository holds no private key, but
+      # every build must use the same one: otherwise Android treats each APK as a
+      # different app and the user has to uninstall before installing again.
+      - name: Restore signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/keystore"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$GITHUB_WORKSPACE/keystore/neuramove-ci.p12"
+
+      - name: Read version
+        id: version
+        run: |
+          echo "name=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)" >> "$GITHUB_OUTPUT"
+
+      - name: Build signed release APK
+        env:
+          NEURA_KEYSTORE: ${{ github.workspace }}/keystore/neuramove-ci.p12
+          NEURA_KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          NEURA_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          NEURA_KEY_PASS: ${{ secrets.KEY_PASS }}
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      # The file name carries the version. Two builds in the download list used to
+      # look identical, and the wrong one got installed.
+      - name: Name the APK after its version
+        run: cp app/build/outputs/apk/release/app-release.apk "Neura-Move-v${{ steps.version.outputs.name }}.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: NeuraMove-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: Neura-Move-v${{ steps.version.outputs.name }}
+          path: Neura-Move-v${{ steps.version.outputs.name }}.apk
