@@ -12,6 +12,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".DeviceProfileActivity"
+            android:exported="false"
+            android:label="Profil perangkat" />
     </application>
 
 </manifest>
