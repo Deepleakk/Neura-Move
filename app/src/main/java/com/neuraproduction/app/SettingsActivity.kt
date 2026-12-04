@@ -128,7 +128,7 @@ class SettingsActivity : Activity() {
 
         Thread {
             val profile = runCatching { DeviceProbe.run(this) }
-                .getOrElse { DeviceProfile(emptyList(), emptyList(), null, it.message ?: "failed") }
+                .getOrElse { DeviceProfile(emptyList(), emptyList(), emptyList(), null, it.message ?: "failed") }
             runOnUiThread {
                 running = false
                 plan = profile.plan
