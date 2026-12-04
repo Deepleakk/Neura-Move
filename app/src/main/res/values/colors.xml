@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="white">#FFFFFFFF</color>
+    <color name="ink">#FF1A1A1C</color>
+    <color name="burgundy_900">#2B0A11</color>
+    <color name="burgundy_800">#45111D</color>
+    <color name="burgundy_700">#65192B</color>
+    <color name="burgundy_600">#87223A</color>
+    <color name="burgundy_500">#A62B49</color>
+    <color name="burgundy_400">#C25470</color>
+    <color name="burgundy_300">#DA8298</color>
+    <color name="burgundy_200">#ECB4C3</color>
+    <color name="burgundy_100">#F8DCE4</color>
+</resources>
