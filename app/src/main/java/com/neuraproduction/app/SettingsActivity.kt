@@ -1,6 +1,7 @@
 package com.neuraproduction.app
 
 import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.view.ViewGroup
 import android.widget.Button
@@ -37,6 +38,7 @@ class SettingsActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var report: TextView
     private lateinit var rerun: Button
+    private lateinit var speed: Button
 
     private var plan: com.neuraproduction.app.core.ExportPlan? = null
     private var settings = ExportSettings(false, 30, 12_000_000)
@@ -111,6 +113,15 @@ class SettingsActivity : Activity() {
         }
         root.addView(rerun)
 
+        speed = Button(this).apply {
+            text = getString(R.string.speed_open)
+            isEnabled = false
+            setOnClickListener {
+                startActivity(Intent(this@SettingsActivity, StressTestActivity::class.java))
+            }
+        }
+        root.addView(speed)
+
         report = body("", R.color.ink)
         root.addView(ScrollView(this).apply { addView(report) },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
@@ -182,6 +193,7 @@ class SettingsActivity : Activity() {
             forceSwitch.isEnabled = false
             fpsBar.isEnabled = false
             bitrateBar.isEnabled = false
+            speed.isEnabled = false
             fpsLabel.text = getString(R.string.no_plan)
             bitrateLabel.text = ""
             rangeHint.text = ""
@@ -224,6 +236,7 @@ class SettingsActivity : Activity() {
         bitrateBar.progress = mbWanted - mbFloor
         fpsBar.isEnabled = true
         bitrateBar.isEnabled = true
+        speed.isEnabled = true
 
         fpsLabel.text = when {
             fpsWanted > p.fpsMax -> getString(R.string.fps_beyond, fpsWanted, p.fpsMax)

@@ -8,7 +8,7 @@
     <string name="greeting_note">Next: a check of what this phone can actually encode.</string>
 
     <string name="evaluate_title">Checking this device</string>
-    <string name="evaluate_note">This step reads what the encoders report. A timed speed test comes once the export pipeline exists, so no number here is guessed.</string>
+    <string name="evaluate_note">This step reads what the encoders report. The speed test runs the real export path and times it, so no number here is guessed.</string>
     <string name="evaluate_plan">This phone will export as %1$s, %2$d x %3$d, %4$d fps, %5$d Mbps.</string>
     <string name="evaluate_continue">Open home</string>
     <string name="evaluate_retry">Check again</string>
@@ -42,4 +42,20 @@
     <string name="state_failed">Failed</string>
     <string name="profile_running">Checking codecs and device capabilities...</string>
     <string name="no_plan">No export plan yet. Run the device check first.</string>
+
+    <string name="speed_title">Speed test</string>
+    <string name="speed_open">Run speed test</string>
+    <string name="speed_intro">This draws frames into this phone\'s own encoder and times it. The number comes from the same path an export uses, and it leaves a real video file behind.</string>
+    <string name="speed_run">Run test</string>
+    <string name="speed_last">Last result</string>
+    <string name="speed_plan">Plan: %1$s, %2$d x %3$d, %4$d fps, %5$d Mbps</string>
+    <string name="speed_running">Running, %1$d of %2$d frames</string>
+    <string name="speed_error">The test failed: %1$s</string>
+    <string name="speed_result_target">Encoder: %1$s, %2$d x %3$d, %4$d fps, %5$d Mbps</string>
+    <string name="speed_result_frames">Frames: %1$d sent, %2$d encoded</string>
+    <string name="speed_result_time">Time: %1$d ms in total, first frame after %2$d ms, %3$d ms to finish and write</string>
+    <string name="speed_result_dropped">Frames the encoder did not keep: %1$d</string>
+    <string name="speed_result_file">File: %1$s (%2$s MB)</string>
+    <string name="speed_note_scene">One gradient and one moving shape. Read this as the ceiling of the export path at these settings, not the speed of a finished project.</string>
+    <string name="speed_note_heat">Three seconds do not show heat. A long export slows down as the phone warms up.</string>
 </resources>

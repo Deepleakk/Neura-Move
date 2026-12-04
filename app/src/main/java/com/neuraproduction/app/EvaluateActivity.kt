@@ -25,6 +25,7 @@ class EvaluateActivity : Activity() {
     private lateinit var report: TextView
     private lateinit var open: Button
     private lateinit var retry: Button
+    private lateinit var speed: Button
     private var running = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -81,6 +82,17 @@ class EvaluateActivity : Activity() {
         actions.addView(retry)
         root.addView(actions)
 
+        // Its own row: three buttons side by side do not fit a phone width, and a
+        // squashed tap target is worse than an extra line.
+        speed = Button(this).apply {
+            text = getString(R.string.speed_open)
+            isEnabled = false
+            setOnClickListener {
+                startActivity(Intent(this@EvaluateActivity, StressTestActivity::class.java))
+            }
+        }
+        root.addView(speed)
+
         report = TextView(this).apply {
             textSize = 12f
             setTextColor(getColor(R.color.ink))
@@ -129,6 +141,7 @@ class EvaluateActivity : Activity() {
         report.text = text
         open.isEnabled = state == State.DONE
         retry.isEnabled = state != State.LOADING
+        speed.isEnabled = state == State.DONE
     }
 
     private enum class State { LOADING, DONE, ERROR }
