@@ -39,6 +39,9 @@ object DeviceProbe {
     // ukuran terpilih, tidak lebih dari MAX_FPS.
     private val FPS_LADDER = listOf(120, 60, 48, 30, 24)
 
+    /** Tangga fps untuk mode paksa, dipakai UI sebagai pilihan cepat. */
+    fun fpsLadder(): List<Int> = FPS_LADDER
+
     // Urutan preferensi format: AVC dulu (paling aman diputar dan di-edit),
     // HEVC kalau AVC tidak tersedia.
     private val MIME_PREFERENCE = listOf("video/avc", "video/hevc")
@@ -142,7 +145,11 @@ object DeviceProbe {
         // Plafon fps codec dibatasi plafon aplikasi: di atas itu bukan lagi
         // kemampuan perangkat, tapi angka yang kita karang sendiri.
         val fpsMax = minOf(range?.second ?: 30, MAX_FPS)
-        val fps = bestFps(vc, size.first, size.second)
+        // Mode otomatis berarti "sebanyak yang perangkat sanggup": fps dikunci ke
+        // batas atas yang dilaporkan codec untuk ukuran ini, bukan ke nilai tengah
+        // yang kita karang. Kalau codec melaporkan angka tidak masuk akal, plafon
+        // aplikasi yang memotong.
+        val fps = if (fpsMax > 0) fpsMax else 30
         val bitrate = bestBitrate(vc, size.first, size.second, fps, pick.mime)
         val bitrateMin = vc.bitrateRange.lower
         val bitrateMax = minOf(vc.bitrateRange.upper, MAX_BITRATE)
@@ -160,8 +167,8 @@ object DeviceProbe {
 
         val reason = StringBuilder()
         reason.append("hardware, accepts Surface")
-        reason.append(", fps taken from ladder ").append(FPS_LADDER.joinToString("/"))
-        reason.append(" as supported by the codec, bitrate derived from size x fps then clamped")
+        reason.append(", frame rate pinned to the device maximum for this size, ladder for force mode ").append(FPS_LADDER.joinToString("/"))
+        reason.append(" (120/60/48/30/24), bitrate derived from size x fps then clamped to the codec range")
 
         return ExportPlan(
             codecName = pick.info.name,

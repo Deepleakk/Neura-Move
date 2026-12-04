@@ -31,6 +31,7 @@ class SettingsActivity : Activity() {
     private lateinit var forceNote: TextView
     private lateinit var fpsLabel: TextView
     private lateinit var bitrateLabel: TextView
+    private lateinit var rangeHint: TextView
     private lateinit var fpsBar: SeekBar
     private lateinit var bitrateBar: SeekBar
     private lateinit var status: TextView
@@ -67,6 +68,9 @@ class SettingsActivity : Activity() {
 
         forceNote = body(getString(R.string.force_render_note), R.color.burgundy_700)
         root.addView(forceNote)
+
+        rangeHint = body("", R.color.burgundy_600)
+        root.addView(rangeHint)
 
         fpsLabel = body("", R.color.ink)
         root.addView(fpsLabel)
@@ -164,8 +168,9 @@ class SettingsActivity : Activity() {
             forceSwitch.isEnabled = false
             fpsBar.isEnabled = false
             bitrateBar.isEnabled = false
-            fpsLabel.text = getString(R.string.fps_label) + ": -"
-            bitrateLabel.text = getString(R.string.bitrate_label) + ": -"
+            fpsLabel.text = getString(R.string.no_plan)
+            bitrateLabel.text = ""
+            rangeHint.text = ""
             forceNote.visibility = android.view.View.GONE
             return
         }
@@ -180,6 +185,7 @@ class SettingsActivity : Activity() {
 
         fpsBar.max = fpsMax - fpsMin
         bitrateBar.max = mbMax - mbMin
+        rangeHint.text = getString(R.string.range_hint, fpsMin, fpsMax, mbMin, mbMax, p.width, p.height)
 
         if (settings.force) {
             val fps = settings.fps.coerceIn(fpsMin, fpsMax)
@@ -187,18 +193,16 @@ class SettingsActivity : Activity() {
             settings = settings.copy(fps = fps, bitrate = mb * 1_000_000)
             fpsBar.progress = fps - fpsMin
             bitrateBar.progress = mb - mbMin
-            fpsLabel.text = getString(R.string.forced_values, fps, mb)
-            bitrateLabel.text = getString(R.string.bitrate_label) + ": " + mb + " Mbps"
+            fpsLabel.text = getString(R.string.forced_fps, fps)
+            bitrateLabel.text = getString(R.string.forced_bitrate, mb)
             fpsBar.isEnabled = true
             bitrateBar.isEnabled = true
         } else {
             settings = settings.copy(fps = p.frameRate, bitrate = p.bitrate)
             fpsBar.progress = p.frameRate.coerceIn(fpsMin, fpsMax) - fpsMin
             bitrateBar.progress = (p.bitrate / 1_000_000).coerceIn(mbMin, mbMax) - mbMin
-            fpsLabel.text = getString(
-                R.string.auto_values, p.frameRate, p.bitrate / 1_000_000
-            )
-            bitrateLabel.text = getString(R.string.bitrate_label) + ": " + (p.bitrate / 1_000_000) + " Mbps"
+            fpsLabel.text = getString(R.string.auto_fps, p.frameRate)
+            bitrateLabel.text = getString(R.string.auto_bitrate, p.bitrate / 1_000_000)
             fpsBar.isEnabled = false
             bitrateBar.isEnabled = false
         }

@@ -8,10 +8,11 @@
     <string name="section_device">Device</string>
     <string name="force_render">Force render</string>
     <string name="force_render_note">Own risk. Values above what this device reports can drop frames or fail to encode.</string>
-    <string name="fps_label">Frame rate</string>
-    <string name="bitrate_label">Bitrate</string>
-    <string name="auto_values">Automatic, highest this device reports: %1$d fps, %2$d Mbps</string>
-    <string name="forced_values">Forced: %1$d fps, %2$d Mbps</string>
+    <string name="auto_fps">Frame rate: %1$d fps (device maximum)</string>
+    <string name="auto_bitrate">Bitrate: %1$d Mbps (derived from size and frame rate, limited by the codec)</string>
+    <string name="forced_fps">Frame rate: %1$d fps (forced)</string>
+    <string name="forced_bitrate">Bitrate: %1$d Mbps (forced)</string>
+    <string name="range_hint">This device reports %1$d to %2$d fps and %3$d to %4$d Mbps for %5$d x %6$d.</string>
     <string name="probe_again">Check again</string>
     <string name="state_checking">Checking...</string>
     <string name="state_done">Done</string>
