@@ -34,6 +34,7 @@ data class DeviceProfile(
             out.append("  ukuran   : ").append(p.width).append(" x ").append(p.height).append('\n')
             out.append("  fps      : ").append(p.frameRate).append('\n')
             out.append("  bitrate  : ").append(p.bitrate / 1_000_000).append(" Mbps\n")
+            out.append("  dukungan : ").append(p.supported).append('\n')
             out.append("  alasan   : ").append(p.reason).append('\n')
         }
         failure?.let { out.append('\n').append("CATATAN: ").append(it).append('\n') }
@@ -68,5 +69,6 @@ data class ExportPlan(
     val height: Int,
     val frameRate: Int,
     val bitrate: Int,
+    val supported: String,
     val reason: String,
 )
