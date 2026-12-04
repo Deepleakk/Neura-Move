@@ -23,6 +23,9 @@
     <string name="project_count">%1$d project</string>
     <string name="project_new_name">Project %1$d</string>
     <string name="editor_settings">Settings</string>
+    <string name="effect_title">Effects</string>
+    <string name="effect_none">No effect was found in this build.</string>
+    <string name="effect_param">%1$s: %2$s</string>
 
     <string name="settings_button">Settings</string>
     <string name="settings_title">Settings</string>
@@ -56,6 +59,6 @@
     <string name="speed_result_time">Time: %1$d ms in total, first frame after %2$d ms, %3$d ms to finish and write</string>
     <string name="speed_result_dropped">Frames the encoder did not keep: %1$d</string>
     <string name="speed_result_file">File: %1$s (%2$s MB)</string>
-    <string name="speed_note_scene">One gradient and one moving shape. Read this as the ceiling of the export path at these settings, not the speed of a finished project.</string>
+    <string name="speed_note_scene">One gradient and one moving shape, with the effects you switched on. Read this as the ceiling of the export path at these settings, not the speed of a finished project.</string>
     <string name="speed_note_heat">Three seconds do not show heat. A long export slows down as the phone warms up.</string>
 </resources>

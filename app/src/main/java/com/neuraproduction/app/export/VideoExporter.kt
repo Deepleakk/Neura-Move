@@ -7,8 +7,9 @@ import android.media.MediaMuxer
 import android.os.SystemClock
 import android.util.Log
 import android.view.Surface
+import com.neuraproduction.app.effect.ActiveEffect
 import com.neuraproduction.app.render.EglWindowSurface
-import com.neuraproduction.app.render.TestScene
+import com.neuraproduction.app.render.SceneComposer
 import java.io.File
 
 /**
@@ -26,6 +27,7 @@ import java.io.File
 class VideoExporter(
     private val target: ExportTarget,
     private val durationMs: Int,
+    private val effects: List<ActiveEffect> = emptyList(),
 ) {
 
     fun run(output: File, onProgress: (sent: Int, total: Int) -> Unit = { _, _ -> }): EncodeReport {
@@ -37,7 +39,7 @@ class VideoExporter(
         var inputSurface: Surface? = null
         var muxer: MediaMuxer? = null
         var renderSurface: EglWindowSurface? = null
-        val scene = TestScene()
+        val composer = SceneComposer()
 
         try {
             val format = MediaFormat.createVideoFormat(target.mime, target.width, target.height).apply {
@@ -67,12 +69,15 @@ class VideoExporter(
 
             val egl = EglWindowSurface(surface)
             renderSurface = egl
+            // Same order the preview uses: connect the surface, then build the
+            // shaders that will draw into it.
             egl.connect()
             egl.makeCurrent()
 
-            scene.resize(target.width, target.height)
-            scene.create()
-            check(scene.ready) { "the test scene shaders did not compile, see logcat tag NeuraScene" }
+            composer.apply(effects)
+            composer.create()
+            composer.resize(target.width, target.height)
+            check(composer.sceneReady) { "the scene shaders did not compile, see logcat tag NeuraScene" }
 
             val info = MediaCodec.BufferInfo()
             var track = -1
@@ -128,7 +133,7 @@ class VideoExporter(
             var firstFrameMs = -1L
 
             for (frame in 0 until frameCount) {
-                scene.draw(frame * 1000L / target.frameRate)
+                composer.drawFrame(frame * 1000L / target.frameRate)
                 egl.setPresentationTime(frame * frameIntervalNs)
                 if (!egl.swap()) throw IllegalStateException("eglSwapBuffers failed at frame $frame")
 
@@ -179,7 +184,7 @@ class VideoExporter(
             }
             throw e
         } finally {
-            runCatching { scene.release() }
+            runCatching { composer.release() }
             runCatching { renderSurface?.release() }
             runCatching { inputSurface?.release() }
             runCatching { encoder?.stop() }

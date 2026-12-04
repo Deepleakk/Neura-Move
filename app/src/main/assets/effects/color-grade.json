@@ -1,0 +1,11 @@
+{
+  "id": "color-grade",
+  "name": "Colour grade",
+  "description": "Brightness, contrast and saturation in one pass.",
+  "fragment": "color-grade.frag",
+  "params": [
+    { "key": "brightness", "label": "Brightness", "min": -0.5, "max": 0.5, "default": 0.0 },
+    { "key": "contrast", "label": "Contrast", "min": 0.5, "max": 2.0, "default": 1.0 },
+    { "key": "saturation", "label": "Saturation", "min": 0.0, "max": 2.0, "default": 1.0 }
+  ]
+}

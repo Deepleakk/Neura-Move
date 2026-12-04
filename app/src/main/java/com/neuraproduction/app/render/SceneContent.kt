@@ -7,18 +7,18 @@ import java.nio.FloatBuffer
 import kotlin.math.sin
 
 /**
- * The scene the timed speed test renders.
+ * What the canvas and the export both draw.
  *
- * Why not a flat colour: a still frame is the cheapest input an encoder can get,
- * so it reports a speed no real project can reach. This scene keeps motion and a
- * per-pixel gradient, which gives the encoder real work to do.
+ * Why a gradient and a moving shape instead of a flat colour: a still frame is the
+ * cheapest input an encoder can get, so a speed test built on one would report a
+ * number no real project can reach.
  *
- * Why it is still not the real editor: one gradient plus one moving shape does
- * not include vector layers or effect passes, so the measured number is the
- * ceiling of the export path at these settings. The result screen states that
- * limit instead of implying the number applies to a finished project.
+ * Why it is not the finished editor yet: one gradient and one moving shape are not
+ * a timeline with layers. It is the placeholder this stage draws, so the pipeline
+ * can be measured and so effects have something to act on. The speed test repeats
+ * that limit on its own result screen.
  */
-class TestScene {
+class SceneContent {
 
     private var backgroundProgram = GlProgram.NONE
     private var shapeProgram = GlProgram.NONE

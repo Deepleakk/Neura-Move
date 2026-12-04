@@ -2,6 +2,7 @@ package com.neuraproduction.app
 
 import android.app.Activity
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -12,6 +13,8 @@ import com.neuraproduction.app.core.DeviceProfile
 import com.neuraproduction.app.core.DeviceProbe
 import com.neuraproduction.app.core.ExportPlan
 import com.neuraproduction.app.core.ExportSettings
+import com.neuraproduction.app.effect.ActiveEffect
+import com.neuraproduction.app.effect.EffectSpec
 import com.neuraproduction.app.export.EncodeReport
 import com.neuraproduction.app.export.ExportTarget
 import com.neuraproduction.app.export.VideoExporter
@@ -41,6 +44,7 @@ class StressTestActivity : Activity() {
 
     private var plan: ExportPlan? = null
     private var target: ExportTarget? = null
+    private var effects: List<ActiveEffect> = emptyList()
     private var running = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -120,9 +124,19 @@ class StressTestActivity : Activity() {
                 .getOrElse {
                     DeviceProfile(emptyList(), emptyList(), emptyList(), null, it.message ?: "failed")
                 }
+            // The test runs the scene with the effects the user switched on, so the
+            // number follows those settings instead of describing a bare pipeline
+            // the app never actually uses.
+            val active = runCatching {
+                ActiveEffect.enabledOf(this, EffectSpec.loadAll(this))
+            }.getOrElse {
+                Log.e(TAG, "effects could not be loaded, the test runs without them: " + it.message)
+                emptyList()
+            }
             runOnUiThread {
                 if (isFinishing) return@runOnUiThread
                 plan = profile.plan
+                effects = active
                 val p = profile.plan
                 if (p == null) {
                     planLine.text = getString(R.string.no_plan)
@@ -154,7 +168,7 @@ class StressTestActivity : Activity() {
         val output = outputFile()
         Thread {
             val result = runCatching {
-                VideoExporter(t, TEST_DURATION_MS).run(output) { sent, total ->
+                VideoExporter(t, TEST_DURATION_MS, effects).run(output) { sent, total ->
                     if (sent % PROGRESS_EVERY == 0 || sent == total) {
                         runOnUiThread {
                             if (!isFinishing) {
@@ -249,6 +263,7 @@ class StressTestActivity : Activity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private companion object {
+        const val TAG = "NeuraStress"
         const val TEST_DURATION_MS = 3_000
         const val PROGRESS_EVERY = 5
         const val EXPORT_DIR = "exports"
