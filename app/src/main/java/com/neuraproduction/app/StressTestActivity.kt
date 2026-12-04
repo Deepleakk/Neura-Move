@@ -13,21 +13,25 @@ import com.neuraproduction.app.core.DeviceProfile
 import com.neuraproduction.app.core.DeviceProbe
 import com.neuraproduction.app.core.ExportPlan
 import com.neuraproduction.app.core.ExportSettings
+import com.neuraproduction.app.core.ScoreSummary
 import com.neuraproduction.app.effect.ActiveEffect
 import com.neuraproduction.app.effect.EffectSpec
 import com.neuraproduction.app.export.EncodeReport
 import com.neuraproduction.app.export.ExportTarget
 import com.neuraproduction.app.export.VideoExporter
+import com.neuraproduction.app.ui.StatBlock
 import com.neuraproduction.app.ui.Tone
+import com.neuraproduction.app.ui.appVersion
 import com.neuraproduction.app.ui.body
+import com.neuraproduction.app.ui.deck
 import com.neuraproduction.app.ui.dp
+import com.neuraproduction.app.ui.folioLine
 import com.neuraproduction.app.ui.hint
 import com.neuraproduction.app.ui.measureRow
 import com.neuraproduction.app.ui.primaryButton
-import com.neuraproduction.app.ui.readout
-import com.neuraproduction.app.ui.rule
-import com.neuraproduction.app.ui.screenTitle
-import com.neuraproduction.app.ui.sectionLabel
+import com.neuraproduction.app.ui.sectionMark
+import com.neuraproduction.app.ui.statBlock
+import com.neuraproduction.app.ui.statement
 import com.neuraproduction.app.ui.stateWord
 import java.io.File
 import java.text.SimpleDateFormat
@@ -37,19 +41,19 @@ import java.util.Locale
 /**
  * Runs the timed test and shows what it measured.
  *
- * Why its own screen: the test takes seconds, writes a file and can fail in ways
- * that need explaining. A silent spinner on the settings screen would hide which of
- * those happened.
+ * Why its own screen: the test takes seconds, writes a file and can fail in ways that
+ * need explaining. A silent spinner on the settings screen would hide which of those
+ * happened.
  *
- * Why the limits are printed next to the number: a speed figure without the scene
- * it was measured on invites the wrong conclusion, and this screen is the only
- * place that result is read.
+ * Why the limits are printed next to the number: a speed figure without the scene it
+ * was measured on invites the wrong conclusion, and this screen is the only place that
+ * result is read.
  */
 class StressTestActivity : Activity() {
 
     private lateinit var status: TextView
     private lateinit var planRows: LinearLayout
-    private lateinit var readoutView: TextView
+    private lateinit var stat: StatBlock
     private lateinit var resultRows: LinearLayout
     private lateinit var run: Button
 
@@ -64,26 +68,25 @@ class StressTestActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(getColor(R.color.paper))
         }
+        root.addView(folioLine(getString(R.string.app_name), "v" + appVersion()))
 
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(20), dp(24), dp(8))
+            setPadding(dp(24), 0, dp(24), dp(8))
         }
-        page.addView(sectionLabel(getString(R.string.app_name)))
-        page.addView(rule())
-        page.addView(screenTitle(getString(R.string.speed_title)))
-        page.addView(hint(getString(R.string.speed_intro)))
+        page.addView(statement(getString(R.string.speed_title)))
+        page.addView(deck(getString(R.string.speed_deck)))
 
-        page.addView(sectionLabel(getString(R.string.section_plan)))
+        page.addView(sectionMark("01", getString(R.string.section_plan)))
         planRows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         page.addView(planRows)
 
         status = stateWord("", Tone.NEUTRAL)
         page.addView(status)
 
-        page.addView(sectionLabel(getString(R.string.speed_result_speed)))
-        readoutView = readout("")
-        page.addView(readoutView)
+        page.addView(sectionMark("02", getString(R.string.speed_result_speed)))
+        stat = statBlock("", "fps")
+        page.addView(stat.view)
 
         resultRows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         page.addView(resultRows)
@@ -113,8 +116,8 @@ class StressTestActivity : Activity() {
 
     /**
      * The plan is read again instead of restored: the saved profile keeps prose, and
-     * building the target from a stale copy is how a test ends up measuring settings
-     * the sliders no longer show.
+     * building the target from a stale copy is how a test ends up measuring settings the
+     * sliders no longer show.
      */
     private fun loadPlan() {
         setState(Tone.NEUTRAL, getString(R.string.profile_running))
@@ -123,9 +126,9 @@ class StressTestActivity : Activity() {
                 .getOrElse {
                     DeviceProfile(emptyList(), emptyList(), emptyList(), null, it.message ?: "failed")
                 }
-            // The test runs the scene with the effects the user switched on, so the
-            // number follows those settings instead of describing a bare pipeline the
-            // app never actually uses.
+            // The test runs the picture with the effects the user switched on, so the
+            // number follows those settings instead of describing a bare pipeline the app
+            // never actually uses.
             val active = runCatching {
                 ActiveEffect.enabledOf(this, EffectSpec.loadAll(this))
             }.getOrElse {
@@ -174,7 +177,7 @@ class StressTestActivity : Activity() {
         if (running) return
         running = true
         run.isEnabled = false
-        readoutView.text = ""
+        stat.number.text = ""
         resultRows.removeAllViews()
         val totalFrames = t.frameRate * TEST_DURATION_MS / 1000
         setState(Tone.NEUTRAL, getString(R.string.speed_running, 0, totalFrames))
@@ -199,6 +202,7 @@ class StressTestActivity : Activity() {
                 result
                     .onSuccess { report ->
                         report.save(this)
+                        ScoreSummary.save(this, ScoreSummary.of(report))
                         setState(Tone.GOOD, getString(R.string.state_done))
                         showResult(report)
                     }
@@ -213,13 +217,21 @@ class StressTestActivity : Activity() {
     }
 
     private fun showResult(report: EncodeReport) {
-        readoutView.text = String.format(Locale.US, "%.1f fps", report.achievedFps)
+        stat.number.text = String.format(Locale.US, "%.1f", report.achievedFps)
         resultRows.addView(
-            body(getString(R.string.speed_realtime, String.format(Locale.US, "%.2f", report.realtimeFactor)))
+            deck(
+                getString(
+                    R.string.speed_realtime,
+                    String.format(Locale.US, "%.2f", report.realtimeFactor)
+                )
+            )
         )
         resultRows.addView(measureRow(getString(R.string.label_encoder), report.codecName))
         resultRows.addView(
-            measureRow(getString(R.string.label_frame), getString(R.string.unit_frame, report.width, report.height))
+            measureRow(
+                getString(R.string.label_frame),
+                getString(R.string.unit_frame, report.width, report.height)
+            )
         )
         resultRows.addView(measureRow(getString(R.string.label_sent), report.framesSent.toString()))
         resultRows.addView(
@@ -236,12 +248,17 @@ class StressTestActivity : Activity() {
             measureRow(getString(R.string.label_total_time), getString(R.string.unit_ms, report.totalMs))
         )
         resultRows.addView(
-            measureRow(getString(R.string.label_first_frame), getString(R.string.unit_ms, report.firstFrameMs))
+            measureRow(
+                getString(R.string.label_first_frame),
+                getString(R.string.unit_ms, report.firstFrameMs)
+            )
         )
         resultRows.addView(
             measureRow(getString(R.string.label_finish), getString(R.string.unit_ms, report.finishMs))
         )
-        resultRows.addView(measureRow(getString(R.string.label_dropped), report.droppedFrames.toString()))
+        resultRows.addView(
+            measureRow(getString(R.string.label_dropped), report.droppedFrames.toString())
+        )
         resultRows.addView(
             measureRow(
                 getString(R.string.label_file_size),
@@ -259,10 +276,10 @@ class StressTestActivity : Activity() {
     /**
      * Where the test video goes.
      *
-     * Why the media folder and not the app's own files: from Android 11 on,
-     * Android/data is closed to file managers, so a file there could not be opened by
-     * the user at all. Android/media/<package> needs no permission and stays visible,
-     * which is what makes the result checkable by hand.
+     * Why the media folder and not the app's own files: from Android 11 on, Android/data
+     * is closed to file managers, so a file there could not be opened by the user at
+     * all. Android/media/<package> needs no permission and stays visible, which is what
+     * makes the result checkable by hand.
      */
     private fun outputFile(): File {
         val base = getExternalMediaDirs()?.firstOrNull() ?: filesDir

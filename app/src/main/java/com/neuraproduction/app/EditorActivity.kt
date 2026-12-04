@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.CompoundButton
@@ -18,25 +19,27 @@ import com.neuraproduction.app.effect.ActiveEffect
 import com.neuraproduction.app.effect.EffectChoice
 import com.neuraproduction.app.effect.EffectSpec
 import com.neuraproduction.app.render.NeuraSurfaceView
+import com.neuraproduction.app.ui.appVersion
 import com.neuraproduction.app.ui.body
 import com.neuraproduction.app.ui.controlRow
 import com.neuraproduction.app.ui.dp
+import com.neuraproduction.app.ui.folioLine
 import com.neuraproduction.app.ui.secondaryButton
-import com.neuraproduction.app.ui.sectionLabel
+import com.neuraproduction.app.ui.sectionMark
 import com.neuraproduction.app.ui.toggleRow
 import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * The work area: the canvas, and the controls that change what it shows.
+ * The work area: the picture, and the controls that change it.
  *
- * Why the controls are built from the effect manifests instead of being written out
- * by hand: an effect is added as a file, so its sliders have to appear without
- * anyone editing this screen. If a switch or slider here were hard coded, the
- * "effects are data" decision would only be true on paper.
+ * Why the controls are built from the effect manifests instead of being written out by
+ * hand: an effect is added as a file, so its sliders have to appear without anyone
+ * editing this screen. If a switch or slider here were hard coded, the "effects are
+ * data" decision would only be true on paper.
  *
- * Why the canvas keeps a minimum height: the picture is the product. A control
- * panel that grows until the picture is gone has taken over the app.
+ * Why the picture keeps a minimum height: the picture is the product. A control panel
+ * that grows until the picture is gone has taken over the app.
  */
 class EditorActivity : Activity() {
 
@@ -54,8 +57,7 @@ class EditorActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(getColor(R.color.paper))
         }
-
-        root.addView(buildHeader())
+        root.addView(folioLine(getString(R.string.app_name), "v" + appVersion()))
 
         surface = NeuraSurfaceView(this).apply {
             // The picture keeps at least a usable slice of the screen even when every
@@ -74,11 +76,13 @@ class EditorActivity : Activity() {
 
         effectStrip = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(4), dp(24), dp(16))
+            setPadding(dp(24), 0, dp(24), dp(16))
         }
         root.addView(
             ScrollView(this).apply { addView(effectStrip) },
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            )
         )
 
         setContentView(root)
@@ -93,34 +97,28 @@ class EditorActivity : Activity() {
         }
     }
 
-    private fun buildHeader(): View {
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(dp(24), dp(14), dp(24), dp(10))
-            gravity = android.view.Gravity.CENTER_VERTICAL
-        }
-        header.addView(
-            sectionLabel(getString(R.string.app_name)).apply { setPadding(0, 0, 0, 0) },
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        )
-        header.addView(secondaryButton(getString(R.string.settings_button)) {
-            startActivity(Intent(this, SettingsActivity::class.java))
-        })
-        return header
-    }
-
     private fun buildEffectControls() {
         effectStrip.removeAllViews()
+
+        val head = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        head.addView(
+            sectionMark("01", getString(R.string.effect_title)),
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        )
+        head.addView(secondaryButton(getString(R.string.settings_button)) {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        })
+        effectStrip.addView(head)
 
         if (specs.isEmpty()) {
             // Honest empty state: nothing was found to show, and saying so beats an
             // empty panel that looks broken.
-            effectStrip.addView(sectionLabel(getString(R.string.effect_title)))
             effectStrip.addView(body(getString(R.string.effect_none)))
             return
         }
-
-        effectStrip.addView(sectionLabel(getString(R.string.effect_title)))
 
         for (spec in specs) {
             val choice = choices.getValue(spec.id)

@@ -7,23 +7,23 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import com.neuraproduction.app.core.SetupState
-import com.neuraproduction.app.ui.body
+import com.neuraproduction.app.ui.appVersion
+import com.neuraproduction.app.ui.deck
 import com.neuraproduction.app.ui.dp
+import com.neuraproduction.app.ui.folioLine
 import com.neuraproduction.app.ui.hint
 import com.neuraproduction.app.ui.primaryButton
-import com.neuraproduction.app.ui.rule
-import com.neuraproduction.app.ui.screenTitle
-import com.neuraproduction.app.ui.sectionLabel
+import com.neuraproduction.app.ui.statement
 
 /**
  * First screen. What the app is, and one action.
  *
- * Why the app name is a small label and not a heading: the name identifies the
- * instrument, the sentence under it is the heading. Two headings of equal weight
- * would say nothing about which one to read first.
+ * Why the name sits in the folio instead of being the headline: the headline is the
+ * sentence about the product, and a title page that repeats the name in two sizes
+ * says nothing about which line to read first.
  *
- * Why the action sits at the bottom: on a phone the bottom of the screen is where
- * a thumb reaches, and this is the only thing to press.
+ * Why the action sits at the bottom: on a phone the bottom of the screen is where a
+ * thumb reaches, and this is the only thing to press.
  */
 class GreetingActivity : Activity() {
 
@@ -40,32 +40,31 @@ class GreetingActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(getColor(R.color.paper))
-            setPadding(dp(24), dp(64), dp(24), dp(24))
         }
+        root.addView(folioLine(getString(R.string.app_name), "v" + appVersion()))
 
-        root.addView(sectionLabel(getString(R.string.app_name)))
-        root.addView(rule())
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), 0, dp(24), dp(24))
+        }
+        page.addView(statement(getString(R.string.greeting_title)))
+        page.addView(deck(getString(R.string.greeting_deck)))
 
-        root.addView(screenTitle(getString(R.string.greeting_title)), topMargin(dp(28)))
-        root.addView(body(getString(R.string.greeting_body)))
+        // Space between the statement and the action, so the screen reads as one page
+        // instead of a stack at the top with an abandoned bottom.
+        page.addView(View(this), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
-        // Space between the statement and the action, so the screen reads as one
-        // page instead of a stack at the top with an empty bottom.
-        root.addView(View(this), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-
-        root.addView(rule())
-        root.addView(hint(getString(R.string.greeting_note)))
-        root.addView(
+        page.addView(hint(getString(R.string.greeting_note)))
+        page.addView(
             primaryButton(getString(R.string.greeting_continue)) {
                 startActivity(Intent(this, EvaluateActivity::class.java))
             },
-            topMargin(dp(14))
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(14) }
         )
 
+        root.addView(page, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
     }
-
-    private fun topMargin(value: Int) = LinearLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-    ).apply { topMargin = value }
 }

@@ -16,57 +16,115 @@ import java.util.Locale
 /**
  * The interface language, in one file.
  *
- * Why one file instead of helpers copied into each screen: five copies drift, and
- * a drifting type scale is exactly how an app starts to look assembled rather
- * than designed. Every screen builds its controls from here.
+ * Why one file instead of helpers copied into each screen: five copies drift, and a
+ * drifting type scale is exactly how an app starts to look assembled rather than
+ * designed.
  *
- * The repeated element is the measurement row: a label on the left, its value on
- * the right in tabular figures, a hairline underneath. It is the app's identity
- * mark, and it is the shape of the content: this app answers questions with
- * numbers (fps, bitrate, resolution, time), so the row that shows a number is the
- * thing worth repeating.
+ * The language is editorial print, not a settings panel. What that means here:
+ * a serif statement carries the top of each screen, a metadata line runs across the
+ * top like a folio, sections are numbered and hang off a short signal rule, and every
+ * value sits in a row with its label so the numbers read like a table in a magazine
+ * rather than a list of switches.
  *
- * Sizes are in sp so a user who raises the system font size gets a larger
- * interface instead of a clipped one.
+ * Why the second voice is a serif and not just bigger sans: contrast between a serif
+ * headline and a sans table is the oldest editorial pairing there is, and it costs no
+ * download because Android ships the family. A single family at a few sizes is
+ * exactly what made the first attempt look stiff.
+ *
+ * Sizes are in sp so a user who raises the system font size gets a larger interface
+ * instead of a clipped one.
  */
+private const val SIZE_FOLIO = 10f
 private const val SIZE_SECTION = 11f
 private const val SIZE_HINT = 12f
-private const val SIZE_BODY = 13f
+private const val SIZE_BODY = 14f
 private const val SIZE_ROW = 15f
-private const val SIZE_TITLE = 22f
-private const val SIZE_READOUT = 34f
+private const val SIZE_CARD = 17f
+private const val SIZE_STAT = 46f
+private const val SIZE_STAT_UNIT = 17f
+private const val SIZE_STATEMENT = 34f
 
-/** Wide tracking on small capitals, the way a faceplate is labelled. */
-private const val TRACKING_SECTION = 0.12f
+private const val TRACKING_FOLIO = 0.16f
+private const val TRACKING_SECTION = 0.16f
 
 private const val TOUCH_DP = 44
 
 fun Context.dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
-private fun medium(): Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+private fun sansMedium(): Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+private fun serifBold(): Typeface = Typeface.create("serif", Typeface.BOLD)
+private fun serifRegular(): Typeface = Typeface.create("serif", Typeface.NORMAL)
+private fun serifItalic(): Typeface = Typeface.create("serif", Typeface.ITALIC)
 
 private fun Activity.caps(text: String): String = text.uppercase(Locale.US)
 
-fun Activity.sectionLabel(text: String): TextView = TextView(this).apply {
-    this.text = caps(text)
-    textSize = SIZE_SECTION
-    letterSpacing = TRACKING_SECTION
-    typeface = medium()
-    setTextColor(getColor(R.color.ink_soft))
-    setPadding(0, dp(18), 0, dp(6))
+/** The build a person is running. Read from the package, never written by hand. */
+fun Activity.appVersion(): String = runCatching {
+    packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+}.getOrDefault("")
+
+/**
+ * The line across the top of every screen: who this is on the left, which build it is
+ * on the right, and a two pixel ink rule under it. A folio in print does exactly this
+ * job, and it is the cheapest way to make a screen feel composed rather than stacked.
+ */
+fun Activity.folioLine(left: String, right: String): View {
+    val column = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setBackgroundColor(getColor(R.color.paper))
+    }
+    val row = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        setPadding(dp(24), dp(16), dp(24), dp(6))
+    }
+    row.addView(
+        folioText(left),
+        LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+    )
+    row.addView(folioText(right))
+    column.addView(row)
+    column.addView(
+        View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(2))
+            setBackgroundColor(getColor(R.color.ink))
+        }
+    )
+    return column
 }
 
-fun Activity.screenTitle(text: String): TextView = TextView(this).apply {
+private fun Activity.folioText(text: String): TextView = TextView(this).apply {
+    this.text = caps(text)
+    textSize = SIZE_FOLIO
+    letterSpacing = TRACKING_FOLIO
+    typeface = sansMedium()
+    setTextColor(getColor(R.color.ink_soft))
+}
+
+/** The statement that opens a screen. The one element allowed to be loud. */
+fun Activity.statement(text: String): TextView = TextView(this).apply {
     this.text = text
-    textSize = SIZE_TITLE
-    typeface = medium()
+    textSize = SIZE_STATEMENT
+    typeface = serifBold()
     setTextColor(getColor(R.color.ink))
+    includeFontPadding = false
+    setLineSpacing(0f, 0.98f)
+    setPadding(0, dp(24), 0, dp(8))
+}
+
+/** The line under the statement that says what the screen is for. */
+fun Activity.deck(text: String): TextView = TextView(this).apply {
+    this.text = text
+    textSize = SIZE_BODY
+    setTextColor(getColor(R.color.ink_soft))
+    setLineSpacing(dp(3).toFloat(), 1.15f)
+    setPadding(0, 0, 0, dp(10))
 }
 
 fun Activity.body(text: String): TextView = TextView(this).apply {
     this.text = text
     textSize = SIZE_BODY
     setTextColor(getColor(R.color.ink))
+    setLineSpacing(dp(2).toFloat(), 1.15f)
     setPadding(0, dp(6), 0, dp(6))
 }
 
@@ -74,16 +132,47 @@ fun Activity.hint(text: String): TextView = TextView(this).apply {
     this.text = text
     textSize = SIZE_HINT
     setTextColor(getColor(R.color.ink_soft))
+    setLineSpacing(dp(2).toFloat(), 1.15f)
     setPadding(0, dp(4), 0, dp(4))
 }
 
-/** The one big number on a screen, set in tabular figures so it does not shift. */
-fun Activity.readout(text: String): TextView = TextView(this).apply {
-    this.text = text
-    textSize = SIZE_READOUT
-    typeface = medium()
-    setTextColor(getColor(R.color.signal))
-    fontFeatureSettings = "tnum"
+/**
+ * A hung section mark: a short signal rule, the index under it, the name beside it.
+ * Numbering is real structure, not decoration: it tells the eye how much is left.
+ */
+fun Activity.sectionMark(index: String, title: String): View {
+    val column = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(0, dp(20), 0, dp(6))
+    }
+    column.addView(
+        View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(16), dp(2))
+            setBackgroundColor(getColor(R.color.signal))
+        }
+    )
+    val row = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        setPadding(0, dp(8), 0, 0)
+    }
+    row.addView(TextView(this).apply {
+        text = index
+        textSize = SIZE_SECTION
+        letterSpacing = 0.10f
+        typeface = sansMedium()
+        fontFeatureSettings = "tnum"
+        setTextColor(getColor(R.color.signal))
+        setPadding(0, 0, dp(12), 0)
+    })
+    row.addView(TextView(this).apply {
+        text = caps(title)
+        textSize = SIZE_SECTION
+        letterSpacing = TRACKING_SECTION
+        typeface = sansMedium()
+        setTextColor(getColor(R.color.ink_soft))
+    })
+    column.addView(row)
+    return column
 }
 
 /** A hairline. Separates by structure instead of by colour or a box. */
@@ -92,86 +181,90 @@ fun Activity.rule(): View = View(this).apply {
     setBackgroundColor(getColor(R.color.line))
 }
 
-fun Activity.ruleStrong(): View = View(this).apply {
-    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
-    setBackgroundColor(getColor(R.color.line_strong))
-}
-
 private fun Activity.rowLabel(text: String): TextView = TextView(this).apply {
     this.text = text
-    textSize = SIZE_ROW
-    setTextColor(getColor(R.color.ink))
+    textSize = SIZE_BODY
+    setTextColor(getColor(R.color.ink_soft))
 }
 
 private fun Activity.rowValue(text: String): TextView = TextView(this).apply {
     this.text = text
     textSize = SIZE_ROW
-    typeface = medium()
+    typeface = sansMedium()
     setTextColor(getColor(R.color.ink))
-    // Tabular figures: a value that changes while it is read (a frame rate, a
-    // timer) must not make the row jump sideways.
+    // Tabular figures: a value that changes while it is read (a frame rate, a timer)
+    // must not make the row jump sideways.
     fontFeatureSettings = "tnum"
     gravity = Gravity.END
 }
 
 /** Label left, value right, hairline under. The mark this app repeats. */
-fun Activity.measureRow(label: String, value: String): View {
+fun Activity.measureRow(label: String, value: String): View = measureRow(label, value, R.color.ink)
+
+fun Activity.measureRow(label: String, value: String, valueColour: Int): View {
     val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
     column.addView(
         LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(0, dp(9), 0, dp(9))
+            setPadding(0, dp(12), 0, dp(11))
             addView(rowLabel(label), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            addView(rowValue(value))
+            addView(rowValue(value).apply { setTextColor(getColor(valueColour)) })
         }
     )
     column.addView(rule())
     return column
 }
 
-fun Activity.panel(): LinearLayout = LinearLayout(this).apply {
-    orientation = LinearLayout.VERTICAL
-    background = getDrawable(R.drawable.panel)
-    setPadding(dp(14), dp(12), dp(14), dp(12))
+/** The big number and the text views that carry it, so a run can fill them in. */
+class StatBlock(val view: View, val number: TextView, val unit: TextView)
+
+/** A big number with its unit set in italic serif. The number is the content; the
+ * unit is a caption, so it is not the same size and not the same voice. */
+fun Activity.statBlock(number: String, unit: String): StatBlock {
+    val row = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.BOTTOM
+        setPadding(0, dp(14), 0, 0)
+    }
+    val numberView = TextView(this).apply {
+        text = number
+        textSize = SIZE_STAT
+        typeface = sansMedium()
+        setTextColor(getColor(R.color.ink))
+        fontFeatureSettings = "tnum"
+        includeFontPadding = false
+    }
+    val unitView = TextView(this).apply {
+        text = unit
+        textSize = SIZE_STAT_UNIT
+        typeface = serifItalic()
+        setTextColor(getColor(R.color.ink_soft))
+        includeFontPadding = false
+        setPadding(dp(10), 0, 0, dp(8))
+    }
+    row.addView(numberView)
+    row.addView(unitView)
+    return StatBlock(row, numberView, unitView)
 }
 
-private fun Activity.button(text: String, background: Int, textColor: Int, onClick: () -> Unit): Button =
-    Button(this).apply {
-        this.text = text
-        isAllCaps = false
-        textSize = SIZE_BODY
-        typeface = medium()
-        setTextColor(textColor)
-        setBackgroundResource(background)
-        // Material buttons carry an elevation animator. Flat panels with floating
-        // buttons would contradict the whole idea, so it is removed.
-        stateListAnimator = null
-        minHeight = dp(TOUCH_DP)
-        minimumHeight = dp(TOUCH_DP)
-        setPadding(dp(18), 0, dp(18), 0)
-        setOnClickListener { onClick() }
-    }
-
-fun Activity.primaryButton(text: String, onClick: () -> Unit): Button =
-    button(text, R.drawable.button_primary, getColor(R.color.on_signal), onClick)
-
-fun Activity.secondaryButton(text: String, onClick: () -> Unit): Button =
-    button(text, R.drawable.button_secondary, getColor(R.color.ink), onClick)
-
-/** A square outlined control holding a plus, used on both sides of the dock. */
-fun Activity.plusButton(description: String, onClick: () -> Unit): Button =
-    button("+", R.drawable.button_secondary, getColor(R.color.signal), onClick).apply {
-        contentDescription = description
-        textSize = 22f
-        val size = dp(TOUCH_DP + 4)
-        minWidth = size
-        minimumWidth = size
-        setPadding(0, 0, 0, dp(2))
-    }
+/** An entry in a list: name in serif, metadata under it, hairline under that. */
+fun Activity.editorialCard(title: String, meta: String): View {
+    val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    column.addView(TextView(this).apply {
+        text = title
+        textSize = SIZE_CARD
+        typeface = serifRegular()
+        setTextColor(getColor(R.color.ink))
+        setPadding(0, dp(10), 0, dp(2))
+    })
+    column.addView(hint(meta))
+    column.addView(rule())
+    return column
+}
 
 /**
- * A label with its control on the right and a hairline under. Used where the
- * control shows its own state (a switch), so there is no separate value to print.
+ * A label with its control on the right and a hairline under. Used where the control
+ * shows its own state (a switch), so there is no separate value to print.
  */
 fun Activity.toggleRow(label: String, control: View): View {
     val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -179,7 +272,7 @@ fun Activity.toggleRow(label: String, control: View): View {
         LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(6), 0, dp(6))
+            setPadding(0, dp(8), 0, dp(8))
             addView(rowLabel(label), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(control)
         }
@@ -201,7 +294,7 @@ fun Activity.controlRow(label: String, value: String, control: View): ControlRow
     column.addView(
         LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(0, dp(9), 0, dp(2))
+            setPadding(0, dp(12), 0, dp(2))
             addView(rowLabel(label), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             addView(valueView)
         }
@@ -211,10 +304,44 @@ fun Activity.controlRow(label: String, value: String, control: View): ControlRow
     return ControlRow(column, valueView)
 }
 
+private fun Activity.button(text: String, background: Int, textColor: Int, onClick: () -> Unit): Button =
+    Button(this).apply {
+        this.text = text
+        isAllCaps = false
+        textSize = SIZE_BODY - 1f
+        typeface = sansMedium()
+        setTextColor(textColor)
+        setBackgroundResource(background)
+        // Material buttons carry an elevation animator. Flat surfaces with floating
+        // buttons would contradict the whole idea, so it is removed.
+        stateListAnimator = null
+        minHeight = dp(TOUCH_DP)
+        minimumHeight = dp(TOUCH_DP)
+        setPadding(dp(18), 0, dp(18), 0)
+        setOnClickListener { onClick() }
+    }
+
+fun Activity.primaryButton(text: String, onClick: () -> Unit): Button =
+    button(text, R.drawable.button_primary, getColor(R.color.on_signal), onClick)
+
+fun Activity.secondaryButton(text: String, onClick: () -> Unit): Button =
+    button(text, R.drawable.button_secondary, getColor(R.color.ink), onClick)
+
+/** A square outlined control holding a plus, used on both sides of the dock. */
+fun Activity.plusButton(description: String, onClick: () -> Unit): Button =
+    button("+", R.drawable.button_secondary, getColor(R.color.ink), onClick).apply {
+        contentDescription = description
+        textSize = 20f
+        val size = dp(TOUCH_DP + 2)
+        minWidth = size
+        minimumWidth = size
+        setPadding(0, 0, 0, dp(2))
+    }
+
 /**
- * A dock tab: a small capital label over a two pixel bar that is filled when the
- * tab is the current one. An underline is the oldest and clearest way to say
- * "you are here", and it costs no colour block or pill.
+ * A dock tab: a small capital label over a two pixel bar that is filled when the tab
+ * is the current one. An underline is the oldest and clearest way to say "you are
+ * here", and it costs no colour block and no pill.
  */
 fun Activity.tab(label: String, active: Boolean, onClick: () -> Unit): View {
     val column = LinearLayout(this).apply {
@@ -229,7 +356,7 @@ fun Activity.tab(label: String, active: Boolean, onClick: () -> Unit): View {
         text = caps(label)
         textSize = SIZE_SECTION
         letterSpacing = TRACKING_SECTION
-        typeface = medium()
+        typeface = sansMedium()
         setTextColor(getColor(if (active) R.color.signal else R.color.ink_soft))
     })
     column.addView(View(this).apply {
@@ -243,12 +370,12 @@ fun Activity.tab(label: String, active: Boolean, onClick: () -> Unit): View {
 
 enum class Tone { NEUTRAL, GOOD, BAD }
 
-/** A state word. The colour supports the word; it never replaces it, because a
- * state that is only a colour cannot be read by everyone. */
+/** A state word. The colour supports the word; it never replaces it, because a state
+ * that is only a colour cannot be read by everyone. */
 fun Activity.stateWord(text: String, tone: Tone): TextView = TextView(this).apply {
     this.text = text
-    textSize = SIZE_BODY
-    typeface = medium()
+    textSize = SIZE_BODY - 1f
+    typeface = sansMedium()
     setTextColor(
         getColor(
             when (tone) {

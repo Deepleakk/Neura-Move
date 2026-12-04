@@ -11,14 +11,20 @@ import android.widget.ScrollView
 import com.neuraproduction.app.core.PlanSummary
 import com.neuraproduction.app.core.Project
 import com.neuraproduction.app.core.ProjectStore
+import com.neuraproduction.app.core.ScoreSummary
+import com.neuraproduction.app.ui.appVersion
 import com.neuraproduction.app.ui.body
+import com.neuraproduction.app.ui.deck
 import com.neuraproduction.app.ui.dp
+import com.neuraproduction.app.ui.editorialCard
+import com.neuraproduction.app.ui.folioLine
 import com.neuraproduction.app.ui.hint
-import com.neuraproduction.app.ui.panel
+import com.neuraproduction.app.ui.measureRow
 import com.neuraproduction.app.ui.planRows
 import com.neuraproduction.app.ui.plusButton
 import com.neuraproduction.app.ui.rule
-import com.neuraproduction.app.ui.sectionLabel
+import com.neuraproduction.app.ui.sectionMark
+import com.neuraproduction.app.ui.statement
 import com.neuraproduction.app.ui.tab
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -27,14 +33,18 @@ import java.util.Locale
 /**
  * Home, with the dock at the bottom.
  *
+ * Why a dashboard and not a welcome page: the two things this app knows about the
+ * phone are what it will export and how fast it measured. Both belong on the first
+ * screen, and both are numbers, so they arrive as rows.
+ *
  * Why the tabs use an underline and not a filled block: an underline says which tab
  * is open without turning the dock into two coloured buttons that compete with the
  * work above them.
  *
- * Why the plus buttons are identical and both create a project: that is the layout
- * the owner asked for. Two controls with different hidden behaviour would be worse
- * than two controls with the same honest one, and both carry a description because
- * their label is a symbol.
+ * Why the plus buttons are identical and both create a project: that is the layout the
+ * owner asked for. Two controls with different hidden behaviour would be worse than
+ * two controls with the same honest one, and both carry a description because their
+ * label is a symbol.
  */
 class HomeActivity : Activity() {
 
@@ -49,10 +59,11 @@ class HomeActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(getColor(R.color.paper))
         }
+        root.addView(folioLine(getString(R.string.app_name), "v" + appVersion()))
 
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(20), dp(24), dp(8))
+            setPadding(dp(24), 0, dp(24), dp(8))
         }
         root.addView(
             ScrollView(this).apply { addView(content) },
@@ -75,18 +86,53 @@ class HomeActivity : Activity() {
         val projects = ProjectStore.load(this).sortedByDescending { it.createdAt }
 
         if (tab == Tab.HOME) {
-            content.addView(sectionLabel(getString(R.string.home_title)))
+            content.addView(statement(getString(R.string.home_title)))
+            content.addView(deck(getString(R.string.home_deck)))
+
+            content.addView(sectionMark("01", getString(R.string.section_export)))
             val plan = PlanSummary.cached(this)
             content.addView(if (plan == null) body(getString(R.string.no_plan)) else planRows(plan))
 
-            content.addView(sectionLabel(getString(R.string.home_recent)))
+            content.addView(sectionMark("02", getString(R.string.section_speed)))
+            val score = ScoreSummary.cached(this)
+            if (score == null) {
+                content.addView(body(getString(R.string.speed_none)))
+            } else {
+                content.addView(
+                    measureRow(
+                        getString(R.string.label_measured),
+                        getString(R.string.value_fps, String.format(Locale.US, "%.1f", score.achievedFps)),
+                        R.color.signal
+                    )
+                )
+                content.addView(
+                    measureRow(
+                        getString(R.string.label_realtime),
+                        getString(
+                            R.string.value_times,
+                            String.format(Locale.US, "%.2f", score.realtimeFactor)
+                        )
+                    )
+                )
+                content.addView(
+                    measureRow(
+                        getString(R.string.label_frame),
+                        getString(R.string.unit_frame, score.width, score.height)
+                    )
+                )
+            }
+
+            content.addView(sectionMark("03", getString(R.string.home_recent)))
             if (projects.isEmpty()) {
                 content.addView(body(getString(R.string.home_empty)))
             } else {
                 projects.take(RECENT_LIMIT).forEach { content.addView(projectCard(it)) }
             }
         } else {
-            content.addView(sectionLabel(getString(R.string.project_count, projects.size)))
+            content.addView(statement(getString(R.string.dock_project)))
+            content.addView(deck(getString(R.string.project_deck)))
+            content.addView(sectionMark("01", getString(R.string.section_projects)))
+            content.addView(hint(getString(R.string.project_count, projects.size)))
             if (projects.isEmpty()) {
                 content.addView(body(getString(R.string.project_empty)))
             } else {
@@ -126,12 +172,10 @@ class HomeActivity : Activity() {
         render()
     }
 
-    private fun projectCard(project: Project): View {
-        val card = panel()
-        card.addView(body(project.name))
-        card.addView(hint(getString(R.string.project_created, DATE_FORMAT.format(Date(project.createdAt)))))
-        return card
-    }
+    private fun projectCard(project: Project): View = editorialCard(
+        title = project.name,
+        meta = getString(R.string.project_created, DATE_FORMAT.format(Date(project.createdAt))),
+    )
 
     private enum class Tab { HOME, PROJECT }
 

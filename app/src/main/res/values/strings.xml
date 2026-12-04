@@ -9,13 +9,13 @@
 
     <!-- First run -->
     <string name="greeting_title">Motion editing, measured.</string>
-    <string name="greeting_body">A 3D motion editor that measures the device it runs on before promising anything.</string>
+    <string name="greeting_deck">A 3D motion editor that measures the device it runs on before promising anything.</string>
     <string name="greeting_continue">Continue</string>
     <string name="greeting_note">Next: a check of what this phone can actually encode.</string>
 
     <!-- Device check -->
     <string name="evaluate_title">This device</string>
-    <string name="evaluate_note">The check reads what the encoders report. The speed test runs the real export path and times it, so no number here is guessed.</string>
+    <string name="evaluate_deck">What the encoders report, before anything is promised.</string>
     <string name="evaluate_continue">Open home</string>
     <string name="evaluate_retry">Check again</string>
     <string name="section_device">Device</string>
@@ -29,10 +29,19 @@
     <string name="dock_project">Project</string>
     <string name="dock_new_project">New project</string>
     <string name="home_title">This phone</string>
+    <string name="home_deck">What it will export, and how fast it measured.</string>
     <string name="home_empty">No project yet. Either plus button starts one.</string>
     <string name="home_recent">Recent</string>
+    <string name="section_speed">Speed</string>
+    <string name="speed_none">No speed test yet. It lives in Settings and it takes three seconds.</string>
+    <string name="label_measured">Measured</string>
+    <string name="label_realtime">Times realtime</string>
+    <string name="value_fps">%1$s fps</string>
+    <string name="value_times">%1$sx</string>
     <string name="project_empty">Nothing here yet. A project you create appears in this list.</string>
-    <string name="project_count">%1$d project</string>
+    <string name="project_count">%1$d saved</string>
+    <string name="section_projects">Projects</string>
+    <string name="project_deck">Everything you made on this phone, newest first.</string>
     <string name="project_new_name">Project %1$d</string>
     <string name="project_created">Created %1$s</string>
 
@@ -43,6 +52,7 @@
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
+    <string name="settings_deck">The export numbers, and the device they run on.</string>
     <string name="section_export">Export</string>
     <string name="force_render">Force values</string>
     <string name="force_render_note">Own risk. Values above what this device reports can drop frames or fail to encode.</string>
@@ -59,13 +69,13 @@
 
     <!-- Speed test -->
     <string name="speed_title">Speed test</string>
+    <string name="speed_deck">Three seconds through this phone's own encoder.</string>
     <string name="speed_open">Run speed test</string>
-    <string name="speed_intro">This draws frames into this phone\'s own encoder and times it. The number comes from the same path an export uses, and it leaves a real video file behind.</string>
     <string name="speed_run">Run test</string>
     <string name="speed_last">Last result, saved</string>
     <string name="speed_running">Running, %1$d of %2$d frames</string>
     <string name="speed_error">The test failed: %1$s</string>
-    <string name="speed_result_speed">Speed</string>
+    <string name="speed_result_speed">Result</string>
     <string name="speed_realtime">%1$s times realtime</string>
     <string name="speed_note_scene">One gradient and one moving shape, with the effects you switched on. Read this as the ceiling of the export path at these settings, not the speed of a finished project.</string>
     <string name="speed_note_heat">Three seconds do not show heat. A long export slows down as the phone warms up.</string>

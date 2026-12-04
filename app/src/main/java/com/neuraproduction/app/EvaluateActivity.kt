@@ -12,15 +12,15 @@ import com.neuraproduction.app.core.DeviceProfile
 import com.neuraproduction.app.core.DeviceProbe
 import com.neuraproduction.app.core.SetupState
 import com.neuraproduction.app.ui.Tone
+import com.neuraproduction.app.ui.appVersion
 import com.neuraproduction.app.ui.body
+import com.neuraproduction.app.ui.deck
 import com.neuraproduction.app.ui.dp
-import com.neuraproduction.app.ui.hint
+import com.neuraproduction.app.ui.folioLine
 import com.neuraproduction.app.ui.primaryButton
 import com.neuraproduction.app.ui.reportRows
-import com.neuraproduction.app.ui.rule
-import com.neuraproduction.app.ui.screenTitle
 import com.neuraproduction.app.ui.secondaryButton
-import com.neuraproduction.app.ui.sectionLabel
+import com.neuraproduction.app.ui.statement
 import com.neuraproduction.app.ui.stateWord
 
 /**
@@ -46,15 +46,14 @@ class EvaluateActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(getColor(R.color.paper))
         }
+        root.addView(folioLine(getString(R.string.app_name), "v" + appVersion()))
 
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(24), dp(24), dp(8))
+            setPadding(dp(24), 0, dp(24), dp(8))
         }
-        page.addView(sectionLabel(getString(R.string.app_name)))
-        page.addView(rule())
-        page.addView(screenTitle(getString(R.string.evaluate_title)))
-        page.addView(hint(getString(R.string.evaluate_note)))
+        page.addView(statement(getString(R.string.evaluate_title)))
+        page.addView(deck(getString(R.string.evaluate_deck)))
 
         stateText = stateWord("", Tone.NEUTRAL)
         page.addView(stateText)
@@ -91,9 +90,12 @@ class EvaluateActivity : Activity() {
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 .apply { leftMargin = dp(10) }
         )
-        actions.addView(pair, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = dp(10) })
+        actions.addView(
+            pair,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(10) }
+        )
 
         root.addView(actions)
         setContentView(root)

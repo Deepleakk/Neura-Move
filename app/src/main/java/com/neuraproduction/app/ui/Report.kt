@@ -15,19 +15,19 @@ import com.neuraproduction.app.core.PlanSummary
  * of measured values. A row puts a value where the eye can find it again, and the
  * same content still fits a narrow phone without shrinking the text.
  */
-fun Activity.reportRows(profile: DeviceProfile): View {
+fun Activity.reportRows(profile: DeviceProfile, firstIndex: Int = 1): View {
     val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
-    column.addView(sectionLabel(getString(R.string.section_device)))
+    column.addView(sectionMark(index(firstIndex), getString(R.string.section_device)))
     column.addView(linesToRows(profile.deviceLines))
 
-    column.addView(sectionLabel(getString(R.string.section_codecs)))
+    column.addView(sectionMark(index(firstIndex + 1), getString(R.string.section_codecs)))
     column.addView(linesToRows(profile.codecLines))
 
-    column.addView(sectionLabel(getString(R.string.section_options)))
+    column.addView(sectionMark(index(firstIndex + 2), getString(R.string.section_options)))
     column.addView(linesToRows(profile.sizeLines))
 
-    column.addView(sectionLabel(getString(R.string.section_plan)))
+    column.addView(sectionMark(index(firstIndex + 3), getString(R.string.section_plan)))
     val plan = profile.plan
     if (plan == null) {
         column.addView(body(profile.failure ?: getString(R.string.no_plan)))
@@ -103,3 +103,5 @@ fun Activity.linesToRows(lines: List<String>): View {
     }
     return column
 }
+
+private fun index(number: Int): String = String.format(java.util.Locale.US, "%02d", number)

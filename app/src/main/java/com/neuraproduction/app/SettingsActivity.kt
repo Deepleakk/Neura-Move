@@ -18,27 +18,29 @@ import com.neuraproduction.app.core.ExportPlan
 import com.neuraproduction.app.core.ExportSettings
 import com.neuraproduction.app.ui.ControlRow
 import com.neuraproduction.app.ui.Tone
+import com.neuraproduction.app.ui.appVersion
 import com.neuraproduction.app.ui.controlRow
+import com.neuraproduction.app.ui.deck
 import com.neuraproduction.app.ui.dp
+import com.neuraproduction.app.ui.folioLine
 import com.neuraproduction.app.ui.hint
 import com.neuraproduction.app.ui.reportRows
-import com.neuraproduction.app.ui.rule
-import com.neuraproduction.app.ui.screenTitle
 import com.neuraproduction.app.ui.secondaryButton
-import com.neuraproduction.app.ui.sectionLabel
+import com.neuraproduction.app.ui.sectionMark
+import com.neuraproduction.app.ui.statement
 import com.neuraproduction.app.ui.stateWord
 import com.neuraproduction.app.ui.toggleRow
 
 /**
  * Settings: the export choice, then the device report.
  *
- * Why the sliders sit under a "force" switch: the automatic values are what the
- * device reports, not a suggestion. Letting someone drag a value that the app is
- * going to ignore would be a control that does nothing.
+ * Why the sliders sit under a "force" switch: the automatic values are what the device
+ * reports, not a suggestion. Letting someone drag a value the app is going to ignore
+ * would be a control that does nothing.
  *
  * Why the report is read again on open instead of restored from the saved text: a
- * screen that shows values from a probe needs the values themselves, and the saved
- * copy is prose. The probe is a codec list read, not an encode, so it is cheap.
+ * screen that shows values from a probe needs the values themselves, and the saved copy
+ * is prose. The probe is a codec list read, not an encode, so it is cheap.
  */
 class SettingsActivity : Activity() {
 
@@ -68,16 +70,16 @@ class SettingsActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(getColor(R.color.paper))
         }
+        root.addView(folioLine(getString(R.string.app_name), "v" + appVersion()))
 
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(20), dp(24), dp(8))
+            setPadding(dp(24), 0, dp(24), dp(8))
         }
-        page.addView(sectionLabel(getString(R.string.app_name)))
-        page.addView(rule())
-        page.addView(screenTitle(getString(R.string.settings_title)))
+        page.addView(statement(getString(R.string.settings_title)))
+        page.addView(deck(getString(R.string.settings_deck)))
 
-        page.addView(sectionLabel(getString(R.string.section_export)))
+        page.addView(sectionMark("01", getString(R.string.section_export)))
 
         forceSwitch = Switch(this).apply {
             setOnCheckedChangeListener { _: CompoundButton, checked: Boolean ->
@@ -118,7 +120,8 @@ class SettingsActivity : Activity() {
                 } else {
                     p?.bitrateMax ?: 50_000_000
                 }
-                settings = settings.copy(bitrate = ((floor + progress) * 1_000_000).coerceAtMost(allowed))
+                settings =
+                    settings.copy(bitrate = ((floor + progress) * 1_000_000).coerceAtMost(allowed))
                 settings.save(this@SettingsActivity)
             })
         }
@@ -128,7 +131,7 @@ class SettingsActivity : Activity() {
         bitrateNote = hint("")
         page.addView(bitrateNote)
 
-        page.addView(sectionLabel(getString(R.string.section_device)))
+        page.addView(sectionMark("02", getString(R.string.section_device)))
         status = stateWord("", Tone.NEUTRAL)
         page.addView(status)
 
@@ -187,7 +190,7 @@ class SettingsActivity : Activity() {
                 plan = profile.plan
                 settings = ExportSettings.load(this, plan)
                 report.removeAllViews()
-                report.addView(reportRows(profile))
+                report.addView(reportRows(profile, firstIndex = 3))
                 if (profile.plan == null && profile.failure != null) {
                     setProbeState(Tone.BAD, getString(R.string.state_failed))
                 } else {
@@ -214,8 +217,8 @@ class SettingsActivity : Activity() {
     }
 
     /**
-     * Menyusun ulang kontrol sesuai mode. Rentang slider selalu berasal dari angka
-     * yang dilaporkan codec, jadi slider tidak pernah menawarkan nilai yang mustahil.
+     * Menyusun ulang kontrol sesuai mode. Rentang slider selalu berasal dari angka yang
+     * dilaporkan codec, jadi slider tidak pernah menawarkan nilai yang mustahil.
      */
     private fun applyMode() {
         val p = plan
@@ -254,7 +257,11 @@ class SettingsActivity : Activity() {
         )
 
         val fpsAllowedMax = if (settings.force) fpsCeil else p.fpsMax.coerceIn(fpsFloor, fpsCeil)
-        val mbAllowedMax = if (settings.force) mbCeil else (p.bitrateMax / 1_000_000).coerceIn(mbFloor, mbCeil)
+        val mbAllowedMax = if (settings.force) {
+            mbCeil
+        } else {
+            (p.bitrateMax / 1_000_000).coerceIn(mbFloor, mbCeil)
+        }
 
         val fpsWanted = when {
             settings.force -> settings.fps
