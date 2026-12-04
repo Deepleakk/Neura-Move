@@ -69,7 +69,7 @@
 
     <!-- Speed test -->
     <string name="speed_title">Speed test</string>
-    <string name="speed_deck">Three seconds through this phone's own encoder.</string>
+    <string name="speed_deck">Three seconds through this phone\'s own encoder.</string>
     <string name="speed_open">Run speed test</string>
     <string name="speed_run">Run test</string>
     <string name="speed_last">Last result, saved</string>
