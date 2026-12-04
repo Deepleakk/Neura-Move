@@ -5,17 +5,17 @@
         android:label="@string/app_name"
         android:theme="@style/Theme.NeuraMove">
         <activity
-            android:name=".MainActivity"
+            android:name=".GreetingActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity
-            android:name=".SettingsActivity"
-            android:exported="false"
-            android:label="@string/settings_title" />
+        <activity android:name=".EvaluateActivity" android:exported="false" android:label="@string/evaluate_title" />
+        <activity android:name=".HomeActivity" android:exported="false" android:label="@string/home_title" />
+        <activity android:name=".EditorActivity" android:exported="false" android:label="@string/app_name" />
+        <activity android:name=".SettingsActivity" android:exported="false" android:label="@string/settings_title" />
     </application>
 
 </manifest>

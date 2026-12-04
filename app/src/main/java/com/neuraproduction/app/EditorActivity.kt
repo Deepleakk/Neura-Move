@@ -19,7 +19,7 @@ import com.neuraproduction.app.render.NeuraSurfaceView
  * would only be a dead control.
  * Why the canvas is full bleed: the work area must not be reduced or tinted by UI.
  */
-class MainActivity : Activity() {
+class EditorActivity : Activity() {
 
     private lateinit var surface: NeuraSurfaceView
 
@@ -49,7 +49,7 @@ class MainActivity : Activity() {
         header.addView(Button(this).apply {
             text = getString(R.string.settings_button)
             setOnClickListener {
-                startActivity(Intent(this@MainActivity, SettingsActivity::class.java))
+                startActivity(Intent(this@EditorActivity, SettingsActivity::class.java))
             }
         })
 
