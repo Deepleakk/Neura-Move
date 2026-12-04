@@ -49,6 +49,7 @@ object DeviceProbe {
     fun run(context: Context): DeviceProfile {
         val device = deviceLines(context)
         val candidates = mutableListOf<String>()
+        val sizes = mutableListOf<String>()
         var failure: String? = null
 
         val plan = runCatching { choosePlan(candidates) }
@@ -58,13 +59,46 @@ object DeviceProbe {
             }
             .getOrNull()
 
+        runCatching { resolutionLines(sizes) }
+
         if (plan == null && failure == null) {
             failure = "no hardware encoder on this device accepts a Surface input"
         }
 
-        val profile = DeviceProfile(device, candidates, plan, failure)
+        val profile = DeviceProfile(device, candidates, sizes, plan, failure)
         profile.save(context)
         return profile
+    }
+
+    /**
+     * Rentang fps yang dilaporkan perangkat untuk tiap resolusi yang masuk akal.
+     *
+     * Kenapa ini ditampilkan: fps maksimum bergantung pada ukuran. 1080p bisa
+     * mentok di angka rendah sementara 720p sanggup jauh lebih tinggi, dan itu
+     * keputusan user, bukan sesuatu yang boleh disembunyikan di dalam kode.
+     */
+    private fun resolutionLines(out: MutableList<String>) {
+        val probes = listOf(1920 to 1080, 1280 to 720, 854 to 480)
+        val infos = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { it.isEncoder }
+        for ((w, h) in probes) {
+            val best = infos
+                .filter { it.supportedTypes.contains("video/avc") || it.supportedTypes.contains("video/hevc") }
+                .filter { isHardware(it) }
+                .sortedBy { if (it.name.startsWith("c2.")) 0 else 1 }
+                .firstOrNull { info ->
+                    MIME_PREFERENCE.any { mime ->
+                        if (!info.supportedTypes.contains(mime)) return@any false
+                        val caps = runCatching { info.getCapabilitiesForType(mime) }.getOrNull()
+                            ?: return@any false
+                        caps.videoCapabilities.isSizeSupported(w, h)
+                    }
+                } ?: continue
+            val mime = MIME_PREFERENCE.first { it in best.supportedTypes }
+            val vc = runCatching { best.getCapabilitiesForType(mime) }.getOrNull()?.videoCapabilities
+                ?: continue
+            val r = fpsRange(vc, w, h) ?: continue
+            out += "$w x $h : ${r.first}-${r.second} fps"
+        }
     }
 
     private fun deviceLines(context: Context): List<String> {

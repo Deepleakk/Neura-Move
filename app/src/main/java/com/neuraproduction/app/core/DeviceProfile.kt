@@ -13,6 +13,7 @@ import java.io.File
 data class DeviceProfile(
     val deviceLines: List<String>,
     val codecLines: List<String>,
+    val sizeLines: List<String>,
     val plan: ExportPlan?,
     val failure: String?,
 ) {
