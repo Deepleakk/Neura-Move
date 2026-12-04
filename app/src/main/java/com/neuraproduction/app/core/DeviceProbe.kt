@@ -137,8 +137,15 @@ object DeviceProbe {
 
         val vc = pick.caps.videoCapabilities
         val size = bestSize(vc) ?: return null
+        val range = fpsRange(vc, size.first, size.second)
+        val fpsMin = range?.first ?: 24
+        // Plafon fps codec dibatasi plafon aplikasi: di atas itu bukan lagi
+        // kemampuan perangkat, tapi angka yang kita karang sendiri.
+        val fpsMax = minOf(range?.second ?: 30, MAX_FPS)
         val fps = bestFps(vc, size.first, size.second)
         val bitrate = bestBitrate(vc, size.first, size.second, fps, pick.mime)
+        val bitrateMin = vc.bitrateRange.lower
+        val bitrateMax = minOf(vc.bitrateRange.upper, MAX_BITRATE)
 
         val supported = StringBuilder()
         supported.append("size ").append(vc.supportedWidths.lower).append('-')
@@ -163,6 +170,10 @@ object DeviceProbe {
             height = size.second,
             frameRate = fps,
             bitrate = bitrate,
+            fpsMin = fpsMin,
+            fpsMax = fpsMax,
+            bitrateMin = bitrateMin,
+            bitrateMax = bitrateMax,
             supported = supported.toString(),
             reason = reason.toString(),
         )

@@ -2,11 +2,20 @@
 <resources>
     <!-- Satu sumber untuk semua teks UI. Aplikasi ini English-only. -->
     <string name="app_name">Neura Move</string>
-    <string name="profile_button">Device profile</string>
-    <string name="profile_title">Device profile</string>
+    <string name="settings_button">Settings</string>
+    <string name="settings_title">Settings</string>
+    <string name="section_export">Export</string>
+    <string name="section_device">Device</string>
+    <string name="force_render">Force render</string>
+    <string name="force_render_note">Own risk. Values above what this device reports can drop frames or fail to encode.</string>
+    <string name="fps_label">Frame rate</string>
+    <string name="bitrate_label">Bitrate</string>
+    <string name="auto_values">Automatic, highest this device reports: %1$d fps, %2$d Mbps</string>
+    <string name="forced_values">Forced: %1$d fps, %2$d Mbps</string>
     <string name="probe_again">Check again</string>
     <string name="state_checking">Checking...</string>
     <string name="state_done">Done</string>
     <string name="state_failed">Failed</string>
     <string name="profile_running">Checking codecs and device capabilities...</string>
+    <string name="no_plan">No export plan yet. Run the device check first.</string>
 </resources>

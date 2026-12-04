@@ -13,9 +13,9 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".DeviceProfileActivity"
+            android:name=".SettingsActivity"
             android:exported="false"
-            android:label="@string/profile_title" />
+            android:label="@string/settings_title" />
     </application>
 
 </manifest>

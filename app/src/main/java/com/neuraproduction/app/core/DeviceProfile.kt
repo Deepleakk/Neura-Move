@@ -69,6 +69,10 @@ data class ExportPlan(
     val height: Int,
     val frameRate: Int,
     val bitrate: Int,
+    val fpsMin: Int,
+    val fpsMax: Int,
+    val bitrateMin: Int,
+    val bitrateMax: Int,
     val supported: String,
     val reason: String,
 )

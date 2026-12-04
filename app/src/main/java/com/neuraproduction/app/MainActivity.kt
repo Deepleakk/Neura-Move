@@ -15,11 +15,9 @@ import com.neuraproduction.app.render.NeuraSurfaceView
 /**
  * Shell: thin header plus the render canvas.
  *
- * Why a thin header: the canvas is the product, and a button that does nothing
+ * Why a thin header: the canvas is the product, and a button without a function
  * would only be a dead control.
  * Why the canvas is full bleed: the work area must not be reduced or tinted by UI.
- * Why the profile button exists: it has a real destination, and its result is what
- * the exporter will read later.
  */
 class MainActivity : Activity() {
 
@@ -49,9 +47,9 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
         header.addView(Button(this).apply {
-            text = getString(R.string.profile_button)
+            text = getString(R.string.settings_button)
             setOnClickListener {
-                startActivity(Intent(this@MainActivity, DeviceProfileActivity::class.java))
+                startActivity(Intent(this@MainActivity, SettingsActivity::class.java))
             }
         })
 
@@ -64,8 +62,6 @@ class MainActivity : Activity() {
 
         setContentView(root)
 
-        // Run the probe once in the background so the exporter later does not wait
-        // and the result is already cached when it is needed.
         if (com.neuraproduction.app.core.DeviceProfile.cachedReport(this) == null) {
             Thread { runCatching { DeviceProbe.run(this) } }.start()
         }
