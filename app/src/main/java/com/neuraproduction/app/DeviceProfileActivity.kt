@@ -11,13 +11,12 @@ import com.neuraproduction.app.core.DeviceProfile
 import com.neuraproduction.app.core.DeviceProbe
 
 /**
- * Profil perangkat: layar diagnostik yang menjelaskan codec mana yang dipilih dan mengapa.
+ * Device profile: a diagnostic screen that explains which codec was chosen and why.
  *
- * Kenapa layar terpisah dan bukan panel di canvas: canvas adalah area kerja, dan
- * informasi diagnostik tidak boleh ikut memakan ruangnya.
- * Kenapa tombol probe ulang ada: hasil probe bisa berubah (update sistem, thermal,
- * codec baru dari vendor). Tombol tanpa fungsi dilarang, jadi tombol ini benar-benar
- * menjalankan ulang probe.
+ * Why its own screen instead of a panel on the canvas: the canvas is the work area,
+ * and diagnostics must not take space from it.
+ * Why the re-run button exists: the result can change after a system update, and a
+ * button without a function is forbidden, so this one really re-runs the probe.
  */
 class DeviceProfileActivity : Activity() {
 
@@ -36,7 +35,7 @@ class DeviceProfileActivity : Activity() {
         }
 
         root.addView(TextView(this).apply {
-            text = "Profil perangkat"
+            text = getString(R.string.profile_title)
             textSize = 20f
             setTextColor(getColor(R.color.burgundy_700))
         })
@@ -49,7 +48,7 @@ class DeviceProfileActivity : Activity() {
         root.addView(status)
 
         rerun = Button(this).apply {
-            text = "Probe ulang"
+            text = getString(R.string.probe_again)
             setOnClickListener { startProbe() }
         }
         root.addView(rerun, LinearLayout.LayoutParams(
@@ -80,15 +79,18 @@ class DeviceProfileActivity : Activity() {
     private fun startProbe() {
         if (running) return
         running = true
-        setState(State.LOADING, "Memeriksa codec dan kemampuan perangkat...")
+        setState(State.LOADING, getString(R.string.profile_running))
 
         Thread {
             val profile = runCatching { DeviceProbe.run(this) }
-                .getOrElse { DeviceProfile(emptyList(), emptyList(), null, it.message ?: "gagal") }
+                .getOrElse { DeviceProfile(emptyList(), emptyList(), null, it.message ?: "failed") }
             runOnUiThread {
                 running = false
                 if (profile.plan == null && profile.failure != null) {
-                    setState(State.ERROR, "Gagal: " + profile.failure + "\n\n" + profile.toReport())
+                    setState(
+                        State.ERROR,
+                        getString(R.string.state_failed) + ": " + profile.failure + "\n\n" + profile.toReport()
+                    )
                 } else {
                     setState(State.DONE, profile.toReport())
                 }
@@ -98,9 +100,9 @@ class DeviceProfileActivity : Activity() {
 
     private fun setState(state: State, text: String) {
         status.text = when (state) {
-            State.LOADING -> "Memeriksa..."
-            State.DONE -> "Selesai"
-            State.ERROR -> "Gagal"
+            State.LOADING -> getString(R.string.state_checking)
+            State.DONE -> getString(R.string.state_done)
+            State.ERROR -> getString(R.string.state_failed)
         }
         report.text = text
         rerun.isEnabled = state != State.LOADING

@@ -19,25 +19,25 @@ data class DeviceProfile(
 
     fun toReport(): String {
         val out = StringBuilder()
-        out.append("PERANGKAT\n")
+        out.append("DEVICE\n")
         deviceLines.forEach { out.append("  ").append(it).append('\n') }
         out.append('\n').append("CODEC YANG DIPERTIMBANGKAN\n")
-        if (codecLines.isEmpty()) out.append("  (tidak ada encoder video yang terdeteksi)\n")
+        if (codecLines.isEmpty()) out.append("  (no video encoder detected)\n")
         codecLines.forEach { out.append("  ").append(it).append('\n') }
         out.append('\n').append("RENCANA EXPORT\n")
         val p = plan
         if (p == null) {
-            out.append("  belum bisa ditentukan\n")
+            out.append("  not determined yet\n")
         } else {
-            out.append("  encoder  : ").append(p.codecName).append('\n')
-            out.append("  format   : ").append(p.mime).append('\n')
-            out.append("  ukuran   : ").append(p.width).append(" x ").append(p.height).append('\n')
-            out.append("  fps      : ").append(p.frameRate).append('\n')
-            out.append("  bitrate  : ").append(p.bitrate / 1_000_000).append(" Mbps\n")
-            out.append("  dukungan : ").append(p.supported).append('\n')
-            out.append("  alasan   : ").append(p.reason).append('\n')
+            out.append("  encoder   : ").append(p.codecName).append('\n')
+            out.append("  format    : ").append(p.mime).append('\n')
+            out.append("  size      : ").append(p.width).append(" x ").append(p.height).append('\n')
+            out.append("  fps       : ").append(p.frameRate).append('\n')
+            out.append("  bitrate   : ").append(p.bitrate / 1_000_000).append(" Mbps\n")
+            out.append("  supported : ").append(p.supported).append('\n')
+            out.append("  reason    : ").append(p.reason).append('\n')
         }
-        failure?.let { out.append('\n').append("CATATAN: ").append(it).append('\n') }
+        failure?.let { out.append('\n').append("NOTE: ").append(it).append('\n') }
         return out.toString()
     }
 

@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
+import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.LinearLayout
@@ -12,13 +13,13 @@ import com.neuraproduction.app.core.DeviceProbe
 import com.neuraproduction.app.render.NeuraSurfaceView
 
 /**
- * Shell aplikasi: header tipis + canvas render.
+ * Shell: thin header plus the render canvas.
  *
- * Kenapa header tipis: canvas adalah produknya, tombol tanpa fungsi cuma jadi
- * kontrol mati.
- * Kenapa canvas full-bleed: area kerja tidak boleh dikurangi atau diwarnai UI.
- * Kenapa tombol profil perangkat ada: dia punya tujuan nyata (layar diagnostik)
- * dan hasilnya dipakai exporter nanti, bukan hiasan.
+ * Why a thin header: the canvas is the product, and a button that does nothing
+ * would only be a dead control.
+ * Why the canvas is full bleed: the work area must not be reduced or tinted by UI.
+ * Why the profile button exists: it has a real destination, and its result is what
+ * the exporter will read later.
  */
 class MainActivity : Activity() {
 
@@ -38,17 +39,17 @@ class MainActivity : Activity() {
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(dp(24), dp(12), dp(16), dp(10))
-            gravity = android.view.Gravity.CENTER_VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
         }
 
         header.addView(TextView(this).apply {
-            text = "Neura Move"
+            text = getString(R.string.app_name)
             textSize = 17f
             setTextColor(theme.inkStrong)
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
         header.addView(Button(this).apply {
-            text = "Profil perangkat"
+            text = getString(R.string.profile_button)
             setOnClickListener {
                 startActivity(Intent(this@MainActivity, DeviceProfileActivity::class.java))
             }
@@ -63,8 +64,8 @@ class MainActivity : Activity() {
 
         setContentView(root)
 
-        // Probe dijalankan sekali di latar belakang supaya exporter nanti tidak
-        // perlu menunggu, dan supaya hasilnya sudah ter-cache saat dibutuhkan.
+        // Run the probe once in the background so the exporter later does not wait
+        // and the result is already cached when it is needed.
         if (com.neuraproduction.app.core.DeviceProfile.cachedReport(this) == null) {
             Thread { runCatching { DeviceProbe.run(this) } }.start()
         }

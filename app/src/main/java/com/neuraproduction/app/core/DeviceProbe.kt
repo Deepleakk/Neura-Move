@@ -51,12 +51,12 @@ object DeviceProbe {
         val plan = runCatching { choosePlan(candidates) }
             .onFailure {
                 Log.w(TAG, "probe gagal", it)
-                failure = "probe codec gagal: " + (it.message ?: it.javaClass.simpleName)
+                failure = "codec probe failed: " + (it.message ?: it.javaClass.simpleName)
             }
             .getOrNull()
 
         if (plan == null && failure == null) {
-            failure = "tidak ada encoder hardware yang menerima Surface di perangkat ini"
+            failure = "no hardware encoder on this device accepts a Surface input"
         }
 
         val profile = DeviceProfile(device, candidates, plan, failure)
@@ -69,15 +69,15 @@ object DeviceProbe {
         lines += "model      : " + Build.MANUFACTURER + " " + Build.MODEL
         lines += "android    : " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")"
         lines += "abi        : " + Build.SUPPORTED_ABIS.joinToString(", ")
-        lines += "cpu core   : " + Runtime.getRuntime().availableProcessors()
+        lines += "cpu cores  : " + Runtime.getRuntime().availableProcessors()
 
         runCatching {
             val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
             val info = ActivityManager.MemoryInfo()
             am.getMemoryInfo(info)
             lines += "ram total  : " + gb(info.totalMem)
-            lines += "ram bebas  : " + gb(info.availMem)
-            lines += "heap app   : " + am.memoryClass + " MB"
+            lines += "ram free   : " + gb(info.availMem)
+            lines += "app heap   : " + am.memoryClass + " MB"
         }
 
         runCatching {
@@ -87,7 +87,7 @@ object DeviceProbe {
             lines += "gles       : " + (v shr 16) + "." + (v and 0xffff)
         }
 
-        lines += "batas app  : maks " + (MAX_BITRATE / 1_000_000) + " Mbps, maks " + MAX_FPS + " fps"
+        lines += "app limits : max " + (MAX_BITRATE / 1_000_000) + " Mbps, max " + MAX_FPS + " fps"
         return lines
     }
 
@@ -117,7 +117,7 @@ object DeviceProbe {
                 candidates += Candidate(info, mime, hw, surface, caps)
                 log += info.name + " [" + mime + "] " +
                     (if (hw) "hardware" else "software") +
-                    (if (surface) ", surface OK" else ", surface tidak didukung")
+                    (if (surface) ", surface OK" else ", surface not supported")
             }
         }
 
@@ -141,7 +141,7 @@ object DeviceProbe {
         val bitrate = bestBitrate(vc, size.first, size.second, fps, pick.mime)
 
         val supported = StringBuilder()
-        supported.append("ukuran ").append(vc.supportedWidths.lower).append('-')
+        supported.append("size ").append(vc.supportedWidths.lower).append('-')
             .append(vc.supportedWidths.upper).append(" x ")
             .append(vc.supportedHeights.lower).append('-').append(vc.supportedHeights.upper)
         fpsRange(vc, size.first, size.second)?.let {
@@ -152,9 +152,9 @@ object DeviceProbe {
             .append(mbps(vc.bitrateRange.upper)).append(" Mbps")
 
         val reason = StringBuilder()
-        reason.append("hardware, menerima Surface")
-        reason.append(", fps diambil dari tangga ").append(FPS_LADDER.joinToString("/"))
-        reason.append(" yang didukung codec, bitrate dihitung dari ukuran x fps lalu di-clamp")
+        reason.append("hardware, accepts Surface")
+        reason.append(", fps taken from ladder ").append(FPS_LADDER.joinToString("/"))
+        reason.append(" as supported by the codec, bitrate derived from size x fps then clamped")
 
         return ExportPlan(
             codecName = pick.info.name,
