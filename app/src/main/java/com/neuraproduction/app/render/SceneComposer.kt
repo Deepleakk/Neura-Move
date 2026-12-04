@@ -159,9 +159,13 @@ class SceneComposer {
     private companion object {
         const val TAG = "NeuraComposer"
 
-        // The frame around the picture, matching canvas_frame in the palette.
-        const val FRAME_RED = 0.180f
-        const val FRAME_GREEN = 0.180f
-        const val FRAME_BLUE = 0.192f
+        // The frame around the picture, matching canvas_frame in the palette. A mid
+        // neutral grey, because that is the surround an image is judged against:
+        // white makes a picture look darker, black makes it look lighter, and grey
+        // biases it least. It also has to differ from the picture itself, or the
+        // letterbox edge disappears.
+        const val FRAME_RED = 0.431f
+        const val FRAME_GREEN = 0.431f
+        const val FRAME_BLUE = 0.451f
     }
 }
