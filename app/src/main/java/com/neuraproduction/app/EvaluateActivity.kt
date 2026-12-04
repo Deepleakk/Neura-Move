@@ -10,6 +10,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.neuraproduction.app.core.DeviceProfile
 import com.neuraproduction.app.core.DeviceProbe
+import com.neuraproduction.app.core.SetupState
 
 /**
  * Evaluation step: read what the device reports, show it, then let the user move on.
@@ -67,6 +68,7 @@ class EvaluateActivity : Activity() {
             text = getString(R.string.evaluate_continue)
             isEnabled = false
             setOnClickListener {
+                SetupState.markDone(this@EvaluateActivity)
                 startActivity(Intent(this@EvaluateActivity, HomeActivity::class.java))
                 finish()
             }

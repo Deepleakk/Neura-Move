@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.neuraproduction.app.core.SetupState
 
 /**
  * First screen. One sentence about what the app is, one action.
@@ -18,6 +19,13 @@ class GreetingActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Setup hanya sekali. Setelah itu langsung ke home.
+        if (SetupState.isDone(this)) {
+            startActivity(Intent(this, HomeActivity::class.java))
+            finish()
+            return
+        }
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
