@@ -1,0 +1,11 @@
+*.apk
+*.apk.zip
+*.idsig
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
