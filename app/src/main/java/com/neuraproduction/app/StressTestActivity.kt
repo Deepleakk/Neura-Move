@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -30,7 +29,7 @@ import com.neuraproduction.app.ui.hint
 import com.neuraproduction.app.ui.masthead
 import com.neuraproduction.app.ui.measureRow
 import com.neuraproduction.app.ui.panel
-import com.neuraproduction.app.ui.primaryButton
+import com.neuraproduction.app.ui.ctaBox
 import com.neuraproduction.app.ui.sectionMark
 import com.neuraproduction.app.ui.statBlock
 import com.neuraproduction.app.ui.stateWord
@@ -56,7 +55,7 @@ class StressTestActivity : Activity() {
     private lateinit var planRows: LinearLayout
     private lateinit var stat: StatBlock
     private lateinit var resultRows: LinearLayout
-    private lateinit var run: Button
+    private lateinit var run: View
 
     private var target: ExportTarget? = null
     private var effects: List<ActiveEffect> = emptyList()
@@ -107,7 +106,10 @@ class StressTestActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), dp(8), dp(24), dp(16))
         }
-        run = primaryButton(getString(R.string.speed_run)) { startTest() }
+        run = ctaBox(
+            title = getString(R.string.speed_run),
+            line = getString(R.string.speed_run_line),
+        ) { startTest() }
         run.isEnabled = false
         actions.addView(run)
         root.addView(actions)

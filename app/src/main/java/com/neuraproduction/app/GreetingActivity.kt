@@ -11,7 +11,7 @@ import com.neuraproduction.app.core.SetupState
 import com.neuraproduction.app.ui.appVersion
 import com.neuraproduction.app.ui.dp
 import com.neuraproduction.app.ui.hint
-import com.neuraproduction.app.ui.primaryButton
+import com.neuraproduction.app.ui.ctaBox
 import com.neuraproduction.app.ui.masthead
 
 /**
@@ -59,10 +59,14 @@ class GreetingActivity : Activity() {
         page.addView(View(this), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
         page.addView(hint(getString(R.string.greeting_note)))
+
+        // The action is a box, not a stock button: there is room to say what pressing it
+        // does, and it gives the page a second block to look at under the colour field.
         page.addView(
-            primaryButton(getString(R.string.greeting_continue)) {
-                startActivity(Intent(this, EvaluateActivity::class.java))
-            },
+            ctaBox(
+                title = getString(R.string.greeting_continue),
+                line = getString(R.string.greeting_cta_line),
+            ) { startActivity(Intent(this, EvaluateActivity::class.java)) },
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(14) }

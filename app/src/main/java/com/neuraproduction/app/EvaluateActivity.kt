@@ -17,7 +17,7 @@ import com.neuraproduction.app.ui.appVersion
 import com.neuraproduction.app.ui.body
 import com.neuraproduction.app.ui.dp
 import com.neuraproduction.app.ui.masthead
-import com.neuraproduction.app.ui.primaryButton
+import com.neuraproduction.app.ui.ctaBox
 import com.neuraproduction.app.ui.reportRows
 import com.neuraproduction.app.ui.secondaryButton
 import com.neuraproduction.app.ui.stateWord
@@ -33,7 +33,7 @@ class EvaluateActivity : Activity() {
 
     private lateinit var stateText: TextView
     private lateinit var report: LinearLayout
-    private lateinit var open: Button
+    private lateinit var open: View
     private lateinit var retry: Button
     private lateinit var speed: Button
     private var running = false
@@ -80,21 +80,19 @@ class EvaluateActivity : Activity() {
         }
         actions.addView(speed)
 
-        val pair = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         retry = secondaryButton(getString(R.string.evaluate_retry)) { startProbe() }
-        open = primaryButton(getString(R.string.evaluate_continue)) {
+        actions.addView(retry)
+
+        val openBox = ctaBox(
+            title = getString(R.string.evaluate_continue),
+            line = getString(R.string.evaluate_open_line),
+        ) {
             SetupState.markDone(this)
             startActivity(Intent(this, HomeActivity::class.java))
             finish()
         }
-        pair.addView(retry, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        pair.addView(
-            open,
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                .apply { leftMargin = dp(10) }
-        )
         actions.addView(
-            pair,
+            openBox,
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(10) }

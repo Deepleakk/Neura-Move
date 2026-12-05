@@ -11,12 +11,14 @@
     <string name="greeting_title">Motion editing, measured.</string>
     <string name="greeting_deck">A 3D motion editor that measures the device it runs on before promising anything.</string>
     <string name="greeting_continue">Continue</string>
+    <string name="greeting_cta_line">Reads this phone's encoders. Takes a second, writes nothing.</string>
     <string name="greeting_note">Next: a check of what this phone can actually encode.</string>
 
     <!-- Device check -->
     <string name="evaluate_title">This device</string>
     <string name="evaluate_deck">What the encoders report, before anything is promised.</string>
     <string name="evaluate_continue">Open home</string>
+    <string name="evaluate_open_line">Home shows what this phone will export and what it measured.</string>
     <string name="evaluate_retry">Check again</string>
     <string name="section_device">Device</string>
     <string name="section_crash">Last crash</string>
@@ -35,9 +37,7 @@
     <string name="home_recent">Recent</string>
     <string name="section_speed">Speed</string>
     <string name="speed_none">No speed test yet. It lives in Settings and it takes three seconds.</string>
-    <string name="label_measured">Measured</string>
     <string name="label_realtime">Times realtime</string>
-    <string name="value_fps">%1$s fps</string>
     <string name="value_times">%1$sx</string>
     <string name="project_empty">Nothing here yet. A project you create appears in this list.</string>
     <string name="project_count">%1$d saved</string>
@@ -45,6 +45,8 @@
     <string name="project_deck">Everything you made on this phone, newest first.</string>
     <string name="project_new_name">Project %1$d</string>
     <string name="project_created">Created %1$s</string>
+    <string name="project_new_action">New project</string>
+    <string name="project_new_line">Starts an empty project and opens the canvas.</string>
 
     <!-- Editor -->
     <string name="settings_button">Settings</string>
@@ -72,6 +74,7 @@
     <string name="speed_deck">Three seconds through this phone\'s own encoder.</string>
     <string name="speed_open">Run speed test</string>
     <string name="speed_run">Run test</string>
+    <string name="speed_run_line">Three seconds of frames through this phone's encoder, then a real video file.</string>
     <string name="speed_last">Last result, saved</string>
     <string name="speed_running">Running, %1$d of %2$d frames</string>
     <string name="speed_error">The test failed: %1$s</string>

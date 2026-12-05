@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
 import android.view.Gravity
+import android.widget.FrameLayout
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -408,9 +409,6 @@ private fun Activity.button(text: String, background: Int, textColor: Int, onCli
         setOnClickListener { onClick() }
     }
 
-fun Activity.primaryButton(text: String, onClick: () -> Unit): Button =
-    button(text, R.drawable.button_primary, getColor(R.color.on_signal), onClick)
-
 fun Activity.secondaryButton(text: String, onClick: () -> Unit): Button =
     button(text, R.drawable.button_secondary, getColor(R.color.ink), onClick)
 
@@ -456,6 +454,145 @@ fun Activity.tab(label: String, active: Boolean, onClick: () -> Unit): View {
         setBackgroundColor(if (active) getColor(R.color.signal) else Color.TRANSPARENT)
     })
     return column
+}
+
+
+/**
+ * The floating dock: one raised box holding the two tabs and the single action that
+ * creates a project.
+ *
+ * Why it floats and why it is one box: it belongs to the app rather than to the list
+ * behind it, so it stays put while the content scrolls under it, and grouping the tabs
+ * with the action says that they are the same kind of thing: where you are, and how you
+ * start something new.
+ *
+ * Why only one action button, on the right: two identical buttons on both sides asked
+ * the person to choose between two things that did the same thing.
+ */
+fun Activity.dockBox(): LinearLayout = LinearLayout(this).apply {
+    orientation = LinearLayout.HORIZONTAL
+    gravity = Gravity.CENTER_VERTICAL
+    background = getDrawable(R.drawable.dock)
+    // Elevation is the one shadow in the app, and it is here because the dock really
+    // does sit above the content. Nothing else overlaps anything.
+    elevation = dp(8).toFloat()
+    setPadding(dp(8), dp(6), dp(8), dp(6))
+    layoutParams = FrameLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+    ).apply {
+        gravity = Gravity.BOTTOM
+        setMargins(dp(16), 0, dp(16), dp(16))
+    }
+}
+
+/** A tab inside the floating dock: filled when it is the open one. */
+fun Activity.dockTab(label: String, active: Boolean, onClick: () -> Unit): View {
+    val box = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        isClickable = true
+        isFocusable = true
+        setPadding(dp(10), dp(12), dp(10), dp(12))
+        background = if (active) getDrawable(R.drawable.tab_active) else null
+        setOnClickListener { onClick() }
+        layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+    }
+    box.addView(TextView(this).apply {
+        text = caps(label)
+        textSize = SIZE_SECTION
+        letterSpacing = TRACKING_SECTION
+        typeface = sansMedium()
+        setTextColor(getColor(if (active) R.color.on_signal else R.color.ink_soft))
+    })
+    return box
+}
+
+/** The one action in the dock: a filled square that starts a project. */
+fun Activity.dockAction(description: String, onClick: () -> Unit): View {
+    val box = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        isClickable = true
+        isFocusable = true
+        contentDescription = description
+        background = getDrawable(R.drawable.box_cta)
+        setOnClickListener { onClick() }
+        val size = dp(TOUCH_DP + 4)
+        layoutParams = LinearLayout.LayoutParams(size, size)
+    }
+    box.addView(TextView(this).apply {
+        text = "+"
+        textSize = 24f
+        typeface = sansMedium()
+        setTextColor(getColor(R.color.on_signal))
+        includeFontPadding = false
+    })
+    return box
+}
+
+/**
+ * An action drawn as a box: a title, a line saying what happens, and the whole block is
+ * the control.
+ *
+ * Why a box and not a button: a stock button says "here is a verb". A box has room to
+ * say what the verb does, and it gives the screen something to look at instead of a row
+ * of identical pills.
+ */
+fun Activity.ctaBox(title: String, line: String, onClick: () -> Unit): View {
+    val box = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        isClickable = true
+        isFocusable = true
+        background = getDrawable(R.drawable.box_cta)
+        setPadding(dp(18), dp(16), dp(18), dp(16))
+        setOnClickListener { onClick() }
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+    }
+    box.addView(TextView(this).apply {
+        text = title
+        textSize = SIZE_CARD
+        typeface = serifBold()
+        setTextColor(getColor(R.color.on_signal))
+        includeFontPadding = false
+    })
+    box.addView(TextView(this).apply {
+        text = line
+        textSize = SIZE_HINT
+        setTextColor(getColor(R.color.on_signal_dim))
+        setPadding(0, dp(6), 0, 0)
+    })
+    return box
+}
+
+/** The same idea in paper: an outlined box that does something when pressed. */
+fun Activity.actionBox(title: String, line: String, onClick: () -> Unit): View {
+    val box = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        isClickable = true
+        isFocusable = true
+        background = getDrawable(R.drawable.box_action)
+        setPadding(dp(18), dp(16), dp(18), dp(16))
+        setOnClickListener { onClick() }
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+    }
+    box.addView(TextView(this).apply {
+        text = title
+        textSize = SIZE_CARD
+        typeface = serifBold()
+        setTextColor(getColor(R.color.ink))
+        includeFontPadding = false
+    })
+    box.addView(TextView(this).apply {
+        text = line
+        textSize = SIZE_HINT
+        setTextColor(getColor(R.color.ink_soft))
+        setPadding(0, dp(6), 0, 0)
+    })
+    return box
 }
 
 enum class Tone { NEUTRAL, GOOD, BAD }

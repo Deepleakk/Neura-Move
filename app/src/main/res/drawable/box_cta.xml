@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  A call to action drawn as a box rather than a stock button: a whole block you can
+  press, with a title and a line explaining what happens. The ripple is the platform's
+  own way of saying it was touched, so it is kept.
+-->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#33FFFFFF">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/signal" />
+            <corners android:radius="10dp" />
+        </shape>
+    </item>
+</ripple>
