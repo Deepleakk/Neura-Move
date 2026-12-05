@@ -9,6 +9,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import com.neuraproduction.app.core.CrashLog
+import com.neuraproduction.app.core.ExportRecord
 import com.neuraproduction.app.core.PlanSummary
 import com.neuraproduction.app.core.Project
 import com.neuraproduction.app.core.ProjectStore
@@ -29,6 +30,7 @@ import com.neuraproduction.app.ui.panel
 import com.neuraproduction.app.ui.planRows
 import com.neuraproduction.app.ui.sectionMark
 import com.neuraproduction.app.ui.statBlock
+import com.neuraproduction.app.ui.stepRow
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -96,12 +98,67 @@ class HomeActivity : Activity() {
 
         if (tab == Tab.HOME) {
             val plan = PlanSummary.cached(this)
+            val score = ScoreSummary.cached(this)
+            val record = ExportRecord.cached(this)
+
+            // A list of what this phone has actually produced so far, each row opening the
+            // screen that does the work. Nothing here is a promise: a row is filled only
+            // when the thing behind it exists.
+            content.addView(sectionMark(nextIndex(), getString(R.string.section_start)))
+            content.fill(
+                panel().apply {
+                    fill(
+                        stepRow(
+                            index = "01",
+                            title = getString(R.string.step_measure),
+                            state = if (plan == null) {
+                                getString(R.string.check_measure_todo)
+                            } else {
+                                getString(R.string.check_measure_done, plan.codecName)
+                            },
+                            done = plan != null,
+                        ) { startActivity(Intent(this@HomeActivity, SettingsActivity::class.java)) }
+                    )
+                    fill(
+                        stepRow(
+                            index = "02",
+                            title = getString(R.string.step_test),
+                            state = if (score == null) {
+                                getString(R.string.check_test_todo)
+                            } else {
+                                getString(
+                                    R.string.check_test_done,
+                                    String.format(Locale.US, "%.1f", score.achievedFps),
+                                    score.width, score.height
+                                )
+                            },
+                            done = score != null,
+                        ) { startActivity(Intent(this@HomeActivity, StressTestActivity::class.java)) }
+                    )
+                    fill(
+                        stepRow(
+                            index = "03",
+                            title = getString(R.string.step_export),
+                            state = if (record == null) {
+                                getString(R.string.check_export_todo)
+                            } else {
+                                getString(
+                                    R.string.check_export_done,
+                                    ExportRecord.sizeMb(record.sizeBytes),
+                                    ExportRecord.whenText(record.atMillis)
+                                )
+                            },
+                            done = record != null,
+                        ) { createProject() }
+                    )
+                }
+            )
+
             if (plan != null) {
                 content.addView(sectionMark(nextIndex(), getString(R.string.section_export)))
                 content.fill(panel().apply { fill(planRows(plan)) })
             }
 
-            val score = ScoreSummary.cached(this)
             if (score != null) {
                 content.addView(sectionMark(nextIndex(), getString(R.string.section_speed)))
                 content.fill(
@@ -126,15 +183,44 @@ class HomeActivity : Activity() {
                 )
             }
 
+            if (record != null) {
+                content.addView(sectionMark(nextIndex(), getString(R.string.section_last_export)))
+                content.fill(
+                    panel().apply {
+                        fill(measureRow(getString(R.string.label_file), record.path))
+                        fill(
+                            measureRow(
+                                getString(R.string.label_file_size),
+                                getString(R.string.unit_mb, ExportRecord.sizeMb(record.sizeBytes))
+                            )
+                        )
+                        fill(
+                            measureRow(
+                                getString(R.string.label_duration),
+                                getString(
+                                    R.string.unit_seconds,
+                                    String.format(Locale.US, "%.1f", record.durationMs / 1000.0)
+                                )
+                            )
+                        )
+                        fill(
+                            measureRow(
+                                getString(R.string.label_written),
+                                ExportRecord.whenText(record.atMillis)
+                            )
+                        )
+                    }
+                )
+            }
+
             if (projects.isNotEmpty()) {
                 content.addView(sectionMark(nextIndex(), getString(R.string.home_recent)))
                 projects.take(RECENT_LIMIT).forEach { content.fill(projectCard(it)) }
+            } else if (plan == null && score == null && record == null) {
+                content.addView(body(getString(R.string.home_empty)))
             }
 
             if (projects.isEmpty()) {
-                if (plan == null && score == null) {
-                    content.addView(body(getString(R.string.home_empty)))
-                }
                 content.addView(
                     actionBox(
                         getString(R.string.project_new_action),

@@ -549,6 +549,77 @@ fun Activity.ctaBox(title: String, line: String, onClick: () -> Unit): View {
     return box
 }
 
+/**
+ * A step in a short list: a box that is filled when the step is done, the step name, and
+ * one line of state that comes from something real.
+ *
+ * Why a filled square instead of a tick glyph: a tick is a symbol that has to be read as
+ * a tick, while a filled block reads as done at a glance, and the state line underneath
+ * says what "done" actually means here.
+ */
+fun Activity.stepRow(
+    index: String,
+    title: String,
+    state: String,
+    done: Boolean,
+    onClick: () -> Unit,
+): View {
+    val column = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        isClickable = true
+        isFocusable = true
+        setPadding(0, dp(10), 0, dp(10))
+        setOnClickListener { onClick() }
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+    }
+    val row = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+    }
+    row.addView(
+        View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(12), dp(12)).apply { rightMargin = dp(10) }
+            background = getDrawable(if (done) R.drawable.box_dot_on else R.drawable.box_dot_off)
+        }
+    )
+    row.addView(
+        TextView(this).apply {
+            text = caps(title)
+            textSize = SIZE_SECTION
+            letterSpacing = TRACKING_SECTION
+            typeface = NeuraFonts.sansBold
+            setTextColor(if (done) getColor(R.color.signal) else getColor(R.color.ink_soft))
+        },
+        LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+    )
+    row.addView(
+        TextView(this).apply {
+            text = index
+            textSize = SIZE_SECTION
+            letterSpacing = 0.10f
+            typeface = NeuraFonts.sans
+            fontFeatureSettings = "tnum"
+            setTextColor(getColor(R.color.ink_soft))
+        }
+    )
+    column.addView(row)
+    column.addView(
+        TextView(this).apply {
+            text = state
+            textSize = SIZE_HINT
+            setTextColor(getColor(R.color.ink))
+            setPadding(dp(22), dp(4), 0, 0)
+        }
+    )
+    column.addView(rule())
+    return column
+}
+
 /** The same idea in paper: an outlined box that does something when pressed. */
 fun Activity.actionBox(title: String, line: String, onClick: () -> Unit): View {
     val box = LinearLayout(this).apply {

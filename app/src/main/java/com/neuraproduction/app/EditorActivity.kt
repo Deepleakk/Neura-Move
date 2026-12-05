@@ -20,6 +20,7 @@ import android.widget.TextView
 import com.neuraproduction.app.core.CrashLog
 import com.neuraproduction.app.core.DeviceProfile
 import com.neuraproduction.app.core.DeviceProbe
+import com.neuraproduction.app.core.ExportRecord
 import com.neuraproduction.app.core.ExportSettings
 import com.neuraproduction.app.core.PlanSummary
 import com.neuraproduction.app.core.Project
@@ -75,6 +76,7 @@ class EditorActivity : Activity() {
     private lateinit var clipBlock: View
     private lateinit var playhead: View
     private lateinit var ruler: LinearLayout
+    private lateinit var tickRow: LinearLayout
     private lateinit var durationRow: ControlRow
     private lateinit var readout: ControlRow
     private lateinit var transportBox: LinearLayout
@@ -188,11 +190,18 @@ class EditorActivity : Activity() {
         column.fill(box)
 
         ruler = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+        tickRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             )
         }
+        ruler.addView(tickRow)
         box.fill(ruler)
 
         track = FrameLayout(this).apply {
@@ -260,19 +269,42 @@ class EditorActivity : Activity() {
 
     private fun clearRuler() {
         ruler.removeAllViews()
+        tickRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+        val labels = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+        ruler.addView(tickRow)
+        ruler.addView(labels)
+
         val duration = project.durationMs / 1000.0
         val step = ((duration / RULER_LABELS).roundToInt()).coerceAtLeast(1)
         var second = 0
         while (second <= duration.toInt()) {
-            val label = TextView(this).apply {
-                text = String.format(Locale.US, "%ds", second)
-                textSize = 10f
-                typeface = com.neuraproduction.app.ui.NeuraFonts.sans
-                fontFeatureSettings = "tnum"
-                setTextColor(getColor(R.color.ink_soft))
-            }
-            ruler.addView(
-                label,
+            // The tick is the ruler; the number is its caption.
+            tickRow.addView(
+                View(this).apply { setBackgroundColor(getColor(R.color.line_strong)) },
+                LinearLayout.LayoutParams(dp(1), dp(6))
+            )
+            tickRow.addView(
+                View(this),
+                LinearLayout.LayoutParams(0, dp(1), 1f)
+            )
+            labels.addView(
+                TextView(this).apply {
+                    text = String.format(Locale.US, "%ds", second)
+                    textSize = 10f
+                    typeface = com.neuraproduction.app.ui.NeuraFonts.sans
+                    fontFeatureSettings = "tnum"
+                    setTextColor(getColor(R.color.ink_soft))
+                },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             )
             second += step
@@ -393,6 +425,15 @@ class EditorActivity : Activity() {
                 rebuildTransport()
                 if (done != null) {
                     lastReport = done
+                    ExportRecord.save(
+                        this,
+                        ExportRecord(
+                            path = done.outputPath,
+                            sizeBytes = done.outputBytes,
+                            durationMs = project.durationMs,
+                            atMillis = System.currentTimeMillis(),
+                        )
+                    )
                     exportStatus.text = getString(R.string.export_done)
                     exportStatus.setTextColor(getColor(R.color.signal))
                     showExportLines(exportResults)

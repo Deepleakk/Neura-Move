@@ -16,6 +16,7 @@
     <string name="step_measure">Measure</string>
     <string name="step_measure_line">The app reads which encoders this phone has and what they accept. Nothing is guessed, and nothing is assumed to work.</string>
     <string name="step_set">Set</string>
+    <string name="step_test">Test</string>
     <string name="step_set_line">Frame rate and bitrate are your call, from 1 to 120 fps and 1 to 100 Mbps. What the phone reports is written beside the sliders, not enforced.</string>
     <string name="step_export">Export</string>
     <string name="step_export_line">Frames are drawn into the phone\'s own hardware encoder. A three second test writes a real file so the speed is measured, not promised.</string>
@@ -42,6 +43,16 @@
     <string name="home_empty">No project yet. Either plus button starts one.</string>
     <string name="home_recent">Recent</string>
     <string name="section_speed">Speed</string>
+    <string name="section_start">Start here</string>
+    <string name="check_measure_done">Encoders read. This phone will export with %1$s.</string>
+    <string name="check_measure_todo">Reads which encoders this phone has. Opens Settings.</string>
+    <string name="check_test_done">Measured %1$s fps at %2$d x %3$d.</string>
+    <string name="check_test_todo">Three seconds through the encoder. Opens the speed test.</string>
+    <string name="check_export_done">Last file %1$s MB, written %2$s.</string>
+    <string name="check_export_todo">Write a timeline out as a video. Starts a project.</string>
+    <string name="section_last_export">Last export</string>
+    <string name="label_written">Written</string>
+    <string name="label_duration">Length</string>
     <string name="label_realtime">Times realtime</string>
     <string name="value_times">%1$sx</string>
     <string name="project_empty">Nothing here yet. A project you create appears in this list.</string>

@@ -11,8 +11,8 @@ android {
         applicationId = "com.neuraproduction.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 18
-        versionName = "0.1.17"
+        versionCode = 19
+        versionName = "0.1.18"
     }
 
     // Signing key comes from the CI environment (GitHub secrets), never from the
