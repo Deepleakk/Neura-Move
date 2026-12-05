@@ -55,6 +55,7 @@ class StressTestActivity : Activity() {
     private lateinit var planRows: LinearLayout
     private lateinit var stat: StatBlock
     private lateinit var resultRows: LinearLayout
+    private lateinit var resultBox: LinearLayout
     private lateinit var run: View
 
     private var target: ExportTarget? = null
@@ -92,7 +93,7 @@ class StressTestActivity : Activity() {
         page.addView(sectionMark("02", getString(R.string.speed_result_speed)))
         stat = statBlock("", "fps")
         resultRows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val resultBox = panel()
+        resultBox = panel()
         resultBox.fill(stat.view)
         resultBox.fill(resultRows)
         page.fill(resultBox)
@@ -116,9 +117,15 @@ class StressTestActivity : Activity() {
 
         setContentView(root)
 
-        EncodeReport.cached(this)?.let {
+        // Before a run the result box would be an empty rectangle, so it either shows the
+        // last saved result or says what it is waiting for.
+        stat.number.text = "--"
+        val cached = EncodeReport.cached(this)
+        if (cached == null) {
+            resultRows.addView(body(getString(R.string.speed_waiting)))
+        } else {
             status.text = getString(R.string.speed_last)
-            resultRows.addView(body(it))
+            resultRows.addView(body(cached))
         }
         loadPlan()
     }

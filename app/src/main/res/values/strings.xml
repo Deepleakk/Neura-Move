@@ -110,6 +110,7 @@
     <string name="speed_deck">Three seconds through this phone\'s own encoder.</string>
     <string name="speed_open">Run speed test</string>
     <string name="speed_run">Run test</string>
+    <string name="speed_waiting">No result yet. Press Run test and this box fills in with real numbers from this phone.</string>
     <string name="speed_run_line">Three seconds of frames through this phone\'s encoder, then a real video file.</string>
     <string name="speed_last">Last result, saved</string>
     <string name="speed_running">Running, %1$d of %2$d frames</string>

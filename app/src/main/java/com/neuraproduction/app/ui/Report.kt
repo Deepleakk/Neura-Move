@@ -40,6 +40,9 @@ fun Activity.reportRows(profile: DeviceProfile, firstIndex: Int = 1): View {
             if (plan == null) {
                 fill(body(profile.failure ?: getString(R.string.no_plan)))
             } else {
+                // The frame rate is the number this whole screen exists to find, so it is
+                // set as the headline and the details follow it.
+                fill(statBlock(plan.frameRate.toString(), "fps").view)
                 fill(planRows(plan))
             }
         }
