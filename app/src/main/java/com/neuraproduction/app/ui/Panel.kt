@@ -54,36 +54,6 @@ private const val DOCK_ITEM_DP = 48
 
 fun Context.dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
-/**
- * The two voices come from files inside the app, not from family names.
- *
- * Why: on this phone every system family resolved to the same font, so the serif
- * statement and the sans table rendered identically and the whole contrast the
- * interface is built on disappeared. A bundled font cannot be replaced by the device.
- */
-private object Fonts {
-
-    private var serifBoldFace: Typeface? = null
-    private var sansFace: Typeface? = null
-
-    fun serifBold(context: Context): Typeface =
-        serifBoldFace ?: Typeface.createFromAsset(context.assets, "fonts/NeuraSerif-Bold.ttf")
-            .also { serifBoldFace = it }
-
-    fun sans(context: Context): Typeface =
-        sansFace ?: Typeface.createFromAsset(context.assets, "fonts/NeuraSans-Regular.ttf")
-            .also { sansFace = it }
-
-    /** One file plus synthetic weight: bundling a second weight doubles the download
-     * for a difference that is not visible at label sizes. */
-    fun sansBold(context: Context): Typeface =
-        Typeface.create(sans(context), Typeface.BOLD)
-
-    /** Serif italic is not worth a third file; the unit is small and the slant reads. */
-    fun serifItalic(context: Context): Typeface =
-        Typeface.create(serifBold(context), Typeface.ITALIC)
-}
-
 private fun Activity.caps(text: String): String = text.uppercase(Locale.US)
 
 /** The build a person is running. Read from the package, never written by hand. */
@@ -124,7 +94,7 @@ private fun Activity.folioText(text: String): TextView = TextView(this).apply {
     this.text = caps(text)
     textSize = SIZE_FOLIO
     letterSpacing = TRACKING_FOLIO
-    typeface = Fonts.sans(this)
+    typeface = NeuraFonts.sansBold
     setTextColor(getColor(R.color.ink_soft))
 }
 
@@ -149,13 +119,13 @@ fun Activity.masthead(kicker: String, statement: String, deck: String): View {
         text = caps(kicker)
         textSize = SIZE_FOLIO
         letterSpacing = TRACKING_FOLIO
-        typeface = Fonts.sans(this)
+        typeface = NeuraFonts.sans
         setTextColor(getColor(R.color.on_signal_dim))
     })
     block.addView(TextView(this).apply {
         text = statement
         textSize = SIZE_STATEMENT
-        typeface = Fonts.serifBold(this)
+        typeface = NeuraFonts.serif
         setTextColor(getColor(R.color.on_signal))
         includeFontPadding = false
         setLineSpacing(0f, 1f)
@@ -236,7 +206,7 @@ fun Activity.sectionMark(index: String, title: String): View {
         text = index
         textSize = SIZE_SECTION
         letterSpacing = 0.10f
-        typeface = Fonts.sans(this)
+        typeface = NeuraFonts.sansBold
         fontFeatureSettings = "tnum"
         setTextColor(getColor(R.color.signal))
         setPadding(0, 0, dp(12), 0)
@@ -245,7 +215,7 @@ fun Activity.sectionMark(index: String, title: String): View {
         text = caps(title)
         textSize = SIZE_SECTION
         letterSpacing = TRACKING_SECTION
-        typeface = Fonts.sans(this)
+        typeface = NeuraFonts.sansBold
         setTextColor(getColor(R.color.ink_soft))
     })
     column.addView(row)
@@ -267,7 +237,7 @@ private fun Activity.rowLabel(text: String): TextView = TextView(this).apply {
 private fun Activity.rowValue(text: String): TextView = TextView(this).apply {
     this.text = text
     textSize = SIZE_ROW
-    typeface = Fonts.sansBold(this)
+    typeface = NeuraFonts.sansBold
     setTextColor(getColor(R.color.ink))
     // Tabular figures: a value that changes while it is read (a frame rate, a timer)
     // must not make the row jump sideways.
@@ -317,7 +287,7 @@ fun Activity.statBlock(number: String, unit: String): StatBlock {
     val numberView = TextView(this).apply {
         text = number
         textSize = SIZE_STAT
-        typeface = Fonts.sans(this)
+        typeface = NeuraFonts.sans
         setTextColor(getColor(R.color.ink))
         fontFeatureSettings = "tnum"
         includeFontPadding = false
@@ -325,7 +295,7 @@ fun Activity.statBlock(number: String, unit: String): StatBlock {
     val unitView = TextView(this).apply {
         text = unit
         textSize = SIZE_STAT_UNIT
-        typeface = Fonts.serifItalic(this)
+        typeface = NeuraFonts.serifItalic
         setTextColor(getColor(R.color.ink_soft))
         includeFontPadding = false
         setPadding(dp(10), 0, 0, dp(8))
@@ -346,7 +316,7 @@ fun Activity.editorialCard(title: String, meta: String): View {
     column.addView(TextView(this).apply {
         text = title
         textSize = SIZE_CARD
-        typeface = Fonts.serifBold(this)
+        typeface = NeuraFonts.serif
         setTextColor(getColor(R.color.ink))
         setPadding(0, dp(10), 0, dp(2))
     })
@@ -424,7 +394,7 @@ private fun Activity.button(text: String, background: Int, textColor: Int, onCli
         this.text = text
         isAllCaps = false
         textSize = SIZE_BODY - 1f
-        typeface = Fonts.sans(this)
+        typeface = NeuraFonts.sansBold
         setTextColor(textColor)
         setBackgroundResource(background)
         // Material buttons carry an elevation animator. Flat surfaces with floating
@@ -438,51 +408,6 @@ private fun Activity.button(text: String, background: Int, textColor: Int, onCli
 
 fun Activity.secondaryButton(text: String, onClick: () -> Unit): Button =
     button(text, R.drawable.button_secondary, getColor(R.color.ink), onClick)
-
-/** A square outlined control holding a plus, used on both sides of the dock. */
-fun Activity.plusButton(description: String, onClick: () -> Unit): Button =
-    button("+", R.drawable.button_secondary, getColor(R.color.ink), onClick).apply {
-        contentDescription = description
-        textSize = 20f
-        val size = dp(TOUCH_DP + 2)
-        minWidth = size
-        minimumWidth = size
-        setPadding(0, 0, 0, dp(2))
-    }
-
-/**
- * A dock tab: a small capital label over a two pixel bar that is filled when the tab
- * is the current one. An underline is the oldest and clearest way to say "you are
- * here", and it costs no colour block and no pill.
- */
-fun Activity.tab(label: String, active: Boolean, onClick: () -> Unit): View {
-    val column = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        gravity = Gravity.CENTER
-        isClickable = true
-        isFocusable = true
-        setPadding(dp(14), dp(11), dp(14), 0)
-        setOnClickListener { onClick() }
-    }
-    column.addView(TextView(this).apply {
-        text = caps(label)
-        textSize = SIZE_SECTION
-        letterSpacing = TRACKING_SECTION
-        typeface = Fonts.sans(this)
-        setTextColor(getColor(if (active) R.color.signal else R.color.ink_soft))
-    })
-    column.addView(View(this).apply {
-        layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, dp(2)
-        ).apply { topMargin = dp(9) }
-        // getColor() takes a resource id, and Color.TRANSPARENT is the plain value
-        // zero. Passing zero there throws "Resource ID #0x0", which is what crashed
-        // the dock the moment Home opened.
-        setBackgroundColor(if (active) getColor(R.color.signal) else Color.TRANSPARENT)
-    })
-    return column
-}
-
 
 /**
  * The floating dock: one raised box holding the two tabs and the single action that
@@ -551,7 +476,7 @@ fun Activity.dockAction(description: String, onClick: () -> Unit): View {
     box.addView(TextView(this).apply {
         text = "+"
         textSize = 24f
-        typeface = Fonts.sans(this)
+        typeface = NeuraFonts.sans
         setTextColor(getColor(R.color.on_signal))
         includeFontPadding = false
     })
@@ -581,7 +506,7 @@ fun Activity.ctaBox(title: String, line: String, onClick: () -> Unit): View {
     box.addView(TextView(this).apply {
         text = title
         textSize = SIZE_CARD
-        typeface = Fonts.serifBold(this)
+        typeface = NeuraFonts.serif
         setTextColor(getColor(R.color.on_signal))
         includeFontPadding = false
     })
@@ -610,7 +535,7 @@ fun Activity.actionBox(title: String, line: String, onClick: () -> Unit): View {
     box.addView(TextView(this).apply {
         text = title
         textSize = SIZE_CARD
-        typeface = Fonts.serifBold(this)
+        typeface = NeuraFonts.serif
         setTextColor(getColor(R.color.ink))
         includeFontPadding = false
     })
@@ -630,7 +555,7 @@ enum class Tone { NEUTRAL, GOOD, BAD }
 fun Activity.stateWord(text: String, tone: Tone): TextView = TextView(this).apply {
     this.text = text
     textSize = SIZE_BODY - 1f
-    typeface = Fonts.sans(this)
+    typeface = NeuraFonts.sans
     setTextColor(
         getColor(
             when (tone) {
