@@ -13,6 +13,8 @@ import com.neuraproduction.app.ui.dp
 import com.neuraproduction.app.ui.hint
 import com.neuraproduction.app.ui.ctaBox
 import com.neuraproduction.app.ui.masthead
+import com.neuraproduction.app.ui.sectionMark
+import com.neuraproduction.app.ui.body
 
 /**
  * First screen. What the app is, and one action.
@@ -54,10 +56,17 @@ class GreetingActivity : Activity() {
             setPadding(dp(24), dp(18), dp(24), dp(24))
         }
 
-        // Space between the statement and the action, so the screen reads as one page
-        // instead of a stack at the top with an abandoned bottom.
-        page.addView(View(this), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        // Three steps that are real: the app measures the device, the numbers are the
+        // user's to set, and the frames go straight into the hardware encoder. This is
+        // what the empty middle of the page was missing.
+        page.addView(sectionMark("01", getString(R.string.step_measure)))
+        page.addView(body(getString(R.string.step_measure_line)))
+        page.addView(sectionMark("02", getString(R.string.step_set)))
+        page.addView(body(getString(R.string.step_set_line)))
+        page.addView(sectionMark("03", getString(R.string.step_export)))
+        page.addView(body(getString(R.string.step_export_line)))
 
+        page.addView(View(this), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         page.addView(hint(getString(R.string.greeting_note)))
 
         // The action is a box, not a stock button: there is room to say what pressing it

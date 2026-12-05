@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  A house, drawn from straight lines because that is all a home glyph needs. Hand
+  written instead of pulled from an icon set: the shape is four lines, and a library
+  would bring a whole visual style with it.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineJoin="round"
+        android:strokeLineCap="round"
+        android:pathData="M3.5,10.5 L12,3.5 L20.5,10.5 L20.5,20.5 L14.5,20.5 L14.5,14.5 L9.5,14.5 L9.5,20.5 L3.5,20.5 Z" />
+</vector>

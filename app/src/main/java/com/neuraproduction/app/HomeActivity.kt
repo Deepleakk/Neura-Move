@@ -13,6 +13,7 @@ import com.neuraproduction.app.core.PlanSummary
 import com.neuraproduction.app.core.Project
 import com.neuraproduction.app.core.ProjectStore
 import com.neuraproduction.app.core.ScoreSummary
+import com.neuraproduction.app.ui.actionBox
 import com.neuraproduction.app.ui.appVersion
 import com.neuraproduction.app.ui.body
 import com.neuraproduction.app.ui.dockAction
@@ -24,7 +25,6 @@ import com.neuraproduction.app.ui.fill
 import com.neuraproduction.app.ui.hint
 import com.neuraproduction.app.ui.masthead
 import com.neuraproduction.app.ui.measureRow
-import com.neuraproduction.app.ui.actionBox
 import com.neuraproduction.app.ui.panel
 import com.neuraproduction.app.ui.planRows
 import com.neuraproduction.app.ui.sectionMark
@@ -36,14 +36,13 @@ import java.util.Locale
 /**
  * Home: what this phone will export, what it measured, and what has been started.
  *
- * Why the dock floats in its own box: it belongs to the app rather than to the list
- * behind it, so the content scrolls underneath while the dock stays where the thumb
- * expects it. Two tabs and one action, because two buttons that do the same thing made
- * the person choose for no reason.
+ * Why a section is only drawn when it has something in it: an empty panel with "not yet"
+ * written inside is worse than no panel. A screen that shows three empty boxes reads as
+ * broken, not as new.
  *
- * Why the measured speed is the biggest thing on the screen: it is the only number here
- * that came from this phone actually doing the work, so it is the one worth looking at
- * first.
+ * Why the dock floats in its own box with icons instead of labels: it belongs to the app
+ * rather than to the list behind it, and an icon in a known place is faster to hit than a
+ * word you have to read again.
  */
 class HomeActivity : Activity() {
 
@@ -90,26 +89,23 @@ class HomeActivity : Activity() {
         content.removeAllViews()
         val projects = ProjectStore.load(this).sortedByDescending { it.createdAt }
 
-        if (tab == Tab.HOME) {
-            content.addView(sectionMark("01", getString(R.string.section_export)))
-            val plan = PlanSummary.cached(this)
-            content.fill(
-                panel().apply {
-                    if (plan == null) {
-                        fill(body(getString(R.string.no_plan)))
-                    } else {
-                        fill(planRows(plan))
-                    }
-                }
-            )
+        // Section numbers follow what is actually drawn, so a screen without a plan
+        // never starts at 02.
+        var number = 0
+        fun nextIndex(): String = String.format(Locale.US, "%02d", ++number)
 
-            content.addView(sectionMark("02", getString(R.string.section_speed)))
+        if (tab == Tab.HOME) {
+            val plan = PlanSummary.cached(this)
+            if (plan != null) {
+                content.addView(sectionMark(nextIndex(), getString(R.string.section_export)))
+                content.fill(panel().apply { fill(planRows(plan)) })
+            }
+
             val score = ScoreSummary.cached(this)
-            content.fill(
-                panel().apply {
-                    if (score == null) {
-                        fill(body(getString(R.string.speed_none)))
-                    } else {
+            if (score != null) {
+                content.addView(sectionMark(nextIndex(), getString(R.string.section_speed)))
+                content.fill(
+                    panel().apply {
                         fill(statBlock(String.format(Locale.US, "%.1f", score.achievedFps), "fps").view)
                         fill(
                             measureRow(
@@ -127,12 +123,18 @@ class HomeActivity : Activity() {
                             )
                         )
                     }
-                }
-            )
+                )
+            }
 
-            content.addView(sectionMark("03", getString(R.string.home_recent)))
+            if (projects.isNotEmpty()) {
+                content.addView(sectionMark(nextIndex(), getString(R.string.home_recent)))
+                projects.take(RECENT_LIMIT).forEach { content.fill(projectCard(it)) }
+            }
+
             if (projects.isEmpty()) {
-                content.addView(body(getString(R.string.home_empty)))
+                if (plan == null && score == null) {
+                    content.addView(body(getString(R.string.home_empty)))
+                }
                 content.addView(
                     actionBox(
                         getString(R.string.project_new_action),
@@ -140,13 +142,11 @@ class HomeActivity : Activity() {
                     ) { createProject() },
                     LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                    ).apply { topMargin = dp(10) }
+                    ).apply { topMargin = dp(12) }
                 )
-            } else {
-                projects.take(RECENT_LIMIT).forEach { content.fill(projectCard(it)) }
             }
         } else {
-            content.addView(sectionMark("01", getString(R.string.section_projects)))
+            content.addView(sectionMark(nextIndex(), getString(R.string.section_projects)))
             content.addView(hint(getString(R.string.project_count, projects.size)))
             if (projects.isEmpty()) {
                 content.addView(body(getString(R.string.project_empty)))
@@ -157,7 +157,7 @@ class HomeActivity : Activity() {
                     ) { createProject() },
                     LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                    ).apply { topMargin = dp(10) }
+                    ).apply { topMargin = dp(12) }
                 )
             } else {
                 projects.forEach { content.fill(projectCard(it)) }
@@ -184,14 +184,26 @@ class HomeActivity : Activity() {
 
     private fun rebuildDock() {
         dock.removeAllViews()
-        dock.addView(dockTab(getString(R.string.dock_home), tab == Tab.HOME) {
-            tab = Tab.HOME
-            render()
-        })
-        dock.addView(dockTab(getString(R.string.dock_project), tab == Tab.PROJECT) {
-            tab = Tab.PROJECT
-            render()
-        })
+        dock.addView(
+            dockTab(
+                icon = R.drawable.ic_home,
+                label = getString(R.string.dock_home),
+                active = tab == Tab.HOME,
+            ) {
+                tab = Tab.HOME
+                render()
+            }
+        )
+        dock.addView(
+            dockTab(
+                icon = R.drawable.ic_projects,
+                label = getString(R.string.dock_project),
+                active = tab == Tab.PROJECT,
+            ) {
+                tab = Tab.PROJECT
+                render()
+            }
+        )
         dock.addView(dockAction(getString(R.string.dock_new_project)) { createProject() })
     }
 

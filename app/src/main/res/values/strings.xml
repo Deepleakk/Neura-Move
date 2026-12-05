@@ -13,6 +13,12 @@
     <string name="greeting_continue">Continue</string>
     <string name="greeting_cta_line">Reads this phone\'s encoders. Takes a second, writes nothing.</string>
     <string name="greeting_note">Next: a check of what this phone can actually encode.</string>
+    <string name="step_measure">Measure</string>
+    <string name="step_measure_line">The app reads which encoders this phone has and what they accept. Nothing is guessed, and nothing is assumed to work.</string>
+    <string name="step_set">Set</string>
+    <string name="step_set_line">Frame rate and bitrate are your call, from 1 to 120 fps and 1 to 100 Mbps. What the phone reports is written beside the sliders, not enforced.</string>
+    <string name="step_export">Export</string>
+    <string name="step_export_line">Frames are drawn into the phone\'s own hardware encoder. A three second test writes a real file so the speed is measured, not promised.</string>
 
     <!-- Device check -->
     <string name="evaluate_title">This device</string>
@@ -36,7 +42,6 @@
     <string name="home_empty">No project yet. Either plus button starts one.</string>
     <string name="home_recent">Recent</string>
     <string name="section_speed">Speed</string>
-    <string name="speed_none">No speed test yet. It lives in Settings and it takes three seconds.</string>
     <string name="label_realtime">Times realtime</string>
     <string name="value_times">%1$sx</string>
     <string name="project_empty">Nothing here yet. A project you create appears in this list.</string>

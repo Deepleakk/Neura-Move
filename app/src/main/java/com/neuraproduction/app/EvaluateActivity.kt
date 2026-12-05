@@ -84,7 +84,7 @@ class EvaluateActivity : Activity() {
         retry = secondaryButton(getString(R.string.evaluate_retry)) { startProbe() }
         actions.addView(retry)
 
-        val openBox = ctaBox(
+        open = ctaBox(
             title = getString(R.string.evaluate_continue),
             line = getString(R.string.evaluate_open_line),
         ) {
@@ -93,7 +93,7 @@ class EvaluateActivity : Activity() {
             finish()
         }
         actions.addView(
-            openBox,
+            open,
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(10) }
