@@ -282,7 +282,7 @@ class EditorActivity : Activity() {
             durationRow = readoutRow(getString(R.string.timeline_duration), "")
             box.fill(durationRow.view)
             box.fill(hint(getString(R.string.clip_length_note)))
-            box.fill(
+            box.addView(
                 secondaryButton(getString(R.string.clip_remove)) { removeClip() },
                 LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
