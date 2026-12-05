@@ -49,13 +49,32 @@
     <string name="section_projects">Projects</string>
     <string name="project_deck">Everything you made on this phone, newest first.</string>
     <string name="project_new_name">Project %1$d</string>
-    <string name="project_created">Created %1$s</string>
+    <string name="project_card_meta">Created %1$s, %2$s seconds</string>
     <string name="project_new_action">New project</string>
     <string name="project_new_line">Starts an empty project and opens the canvas.</string>
 
     <!-- Editor -->
     <string name="settings_button">Settings</string>
     <string name="effect_title">Effects</string>
+    <string name="editor_title">Editor</string>
+    <string name="editor_deck">Scrub the timeline, set how long it runs, then export it.</string>
+    <string name="section_timeline">Timeline</string>
+    <string name="section_transport">Transport</string>
+    <string name="timeline_layer">Scene</string>
+    <string name="timeline_playhead">Playhead</string>
+    <string name="timeline_duration">Duration</string>
+    <string name="timeline_scrub_hint">Drag across the track to move the playhead.</string>
+    <string name="transport_play">Play</string>
+    <string name="transport_pause">Pause</string>
+    <string name="transport_play_line">Runs the picture from the playhead.</string>
+    <string name="transport_pause_line">Stops the picture where it is.</string>
+    <string name="export_action">Export</string>
+    <string name="export_line">Writes the whole timeline as a video file.</string>
+    <string name="export_running">Exporting, %1$d of %2$d frames</string>
+    <string name="export_done">Exported</string>
+    <string name="export_failed">Export failed: %1$s</string>
+    <string name="export_no_plan">No export plan yet. Run the device check from Settings first.</string>
+    <string name="unit_seconds">%1$s s</string>
     <string name="effect_none">No effect was found in this build.</string>
 
     <!-- Settings -->

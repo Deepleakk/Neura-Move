@@ -3,6 +3,7 @@ package com.neuraproduction.app.export
 import com.neuraproduction.app.core.DeviceProbe
 import com.neuraproduction.app.core.ExportPlan
 import com.neuraproduction.app.core.ExportSettings
+import com.neuraproduction.app.core.PlanSummary
 
 /**
  * The numbers an export will run with.
@@ -26,6 +27,16 @@ data class ExportTarget(
 ) {
 
     companion object {
+
+        /** From the saved summary, so the editor can export without probing again. */
+        fun from(plan: PlanSummary, settings: ExportSettings): ExportTarget = ExportTarget(
+            codecName = plan.codecName,
+            mime = plan.mime,
+            width = plan.width,
+            height = plan.height,
+            frameRate = settings.fps.coerceIn(1, DeviceProbe.SLIDER_MAX_FPS),
+            bitrate = settings.bitrate.coerceIn(100_000, DeviceProbe.SLIDER_MAX_BITRATE),
+        )
 
         fun from(plan: ExportPlan, settings: ExportSettings): ExportTarget = ExportTarget(
             codecName = plan.codecName,

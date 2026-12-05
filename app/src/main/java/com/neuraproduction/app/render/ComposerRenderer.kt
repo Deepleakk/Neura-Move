@@ -25,12 +25,23 @@ class ComposerRenderer : GLSurfaceView.Renderer {
     private var surfaceHeight = 0
     private var pictureWidth = DEFAULT_PICTURE_WIDTH
     private var pictureHeight = DEFAULT_PICTURE_HEIGHT
-    private var startedNs = SystemClock.elapsedRealtimeNanos()
+
+    // The editor owns the time now: the picture has to show the moment the playhead is
+    // on, and while playing it advances on its own between the editor's updates.
+    private var timeMs = 0L
+    private var playing = true
+    private var lastFrameNs = 0L
 
     /** Called on the graphics thread. */
     fun setEffects(effects: List<ActiveEffect>) {
         this.effects = effects
         composer.apply(effects)
+    }
+
+    /** Called on the graphics thread. */
+    fun setTransport(timeMs: Long, playing: Boolean) {
+        this.timeMs = timeMs
+        this.playing = playing
     }
 
     /** Called on the graphics thread. */
@@ -43,7 +54,7 @@ class ComposerRenderer : GLSurfaceView.Renderer {
     }
 
     override fun onSurfaceCreated(unused: GL10?, config: EGLConfig?) {
-        startedNs = SystemClock.elapsedRealtimeNanos()
+        lastFrameNs = SystemClock.elapsedRealtimeNanos()
 
         // A resumed surface gets a brand new graphics context and everything from the
         // old one went with it. Releasing first clears those stale handles, so the
@@ -61,8 +72,12 @@ class ComposerRenderer : GLSurfaceView.Renderer {
     }
 
     override fun onDrawFrame(unused: GL10?) {
-        val elapsedMs = (SystemClock.elapsedRealtimeNanos() - startedNs) / 1_000_000L
-        composer.drawFrame(elapsedMs)
+        val now = SystemClock.elapsedRealtimeNanos()
+        if (lastFrameNs == 0L) lastFrameNs = now
+        val deltaMs = (now - lastFrameNs) / 1_000_000L
+        lastFrameNs = now
+        if (playing) timeMs += deltaMs
+        composer.drawFrame(timeMs)
     }
 
     private companion object {

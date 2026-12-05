@@ -34,4 +34,9 @@ class NeuraSurfaceView(context: Context) : GLSurfaceView(context) {
     fun setPicture(width: Int, height: Int) {
         queueEvent { renderer.setPicture(width, height) }
     }
+
+    /** Where the playhead is, and whether the picture should keep moving on its own. */
+    fun setTransport(timeMs: Long, playing: Boolean) {
+        queueEvent { renderer.setTransport(timeMs, playing) }
+    }
 }

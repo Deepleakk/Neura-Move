@@ -209,20 +209,31 @@ class HomeActivity : Activity() {
 
     private fun createProject() {
         val n = ProjectStore.count(this) + 1
-        ProjectStore.add(this, getString(R.string.project_new_name, n))
-        startActivity(Intent(this, EditorActivity::class.java))
+        val project = ProjectStore.add(this, getString(R.string.project_new_name, n))
+        openEditor(project.id)
         render()
+    }
+
+    private fun openEditor(id: Long) {
+        startActivity(
+            Intent(this, EditorActivity::class.java).putExtra(EditorActivity.EXTRA_PROJECT_ID, id)
+        )
     }
 
     private fun projectCard(project: Project): View = editorialCard(
         title = project.name,
-        meta = getString(R.string.project_created, DATE_FORMAT.format(Date(project.createdAt))),
-    )
+        meta = getString(
+            R.string.project_card_meta,
+            DATE_FORMAT.format(Date(project.createdAt)),
+            FORMAT_SECONDS.format(project.durationMs / 1000.0),
+        ),
+    ).apply { setOnClickListener { openEditor(project.id) } }
 
     private enum class Tab { HOME, PROJECT }
 
     private companion object {
         const val RECENT_LIMIT = 4
         val DATE_FORMAT = SimpleDateFormat("d MMM yyyy", Locale.US)
+        val FORMAT_SECONDS = java.text.DecimalFormat("0.0")
     }
 }

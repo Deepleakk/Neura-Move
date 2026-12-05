@@ -355,6 +355,36 @@ fun Activity.toggleRow(label: String, control: View): View {
     return column
 }
 
+/**
+ * A label and a value with a rule, and no control: for a number that changes on its own,
+ * such as where the playhead is.
+ */
+fun Activity.readoutRow(label: String, value: String): ControlRow {
+    val valueView = rowValue(value)
+    val column = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        )
+    }
+    column.addView(
+        LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(12), 0, dp(11))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            addView(
+                rowLabel(label),
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            )
+            addView(valueView)
+        }
+    )
+    column.addView(rule())
+    return ControlRow(column, valueView)
+}
+
 /** The row and the text view that carries its value, so a slider can update it. */
 class ControlRow(val view: View, val value: TextView)
 
