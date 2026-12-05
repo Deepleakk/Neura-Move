@@ -38,6 +38,11 @@ class ComposerRenderer : GLSurfaceView.Renderer {
         composer.apply(effects)
     }
 
+    /** Called on the graphics thread. The renderer takes ownership of the bitmap. */
+    fun offerVideoFrame(bitmap: android.graphics.Bitmap?) {
+        composer.offerVideoFrame(bitmap)
+    }
+
     /** Called on the graphics thread. */
     fun setTransport(timeMs: Long, playing: Boolean) {
         this.timeMs = timeMs

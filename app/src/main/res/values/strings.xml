@@ -73,6 +73,14 @@
     <string name="section_timeline">Timeline</string>
     <string name="section_transport">Transport</string>
     <string name="timeline_layer">Scene</string>
+    <string name="clip_import">Import video</string>
+    <string name="clip_import_line">Pick a video from this phone. It becomes the clip on the timeline.</string>
+    <string name="clip_remove">Remove clip</string>
+    <string name="clip_reading">Reading the clip...</string>
+    <string name="clip_failed">That file could not be read as video.</string>
+    <string name="clip_length_note">The length comes from the clip. Trimming arrives with the rest of the timeline tools.</string>
+    <string name="clip_frame_note">The canvas shows the frame at the playhead, taken from the nearest keyframe. Playing steps forward as fast as frames can be read.</string>
+    <string name="transport_clip_line">Steps through the clip as fast as frames can be read.</string>
     <string name="timeline_playhead">Playhead</string>
     <string name="timeline_duration">Duration</string>
     <string name="timeline_scrub_hint">Drag across the track to move the playhead.</string>

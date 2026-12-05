@@ -24,6 +24,7 @@ import com.neuraproduction.app.effect.ActiveEffect
 class SceneComposer {
 
     private val scene = SceneContent()
+    private val video = VideoLayer()
     private val ping = RenderTarget()
     private val pong = RenderTarget()
 
@@ -79,6 +80,13 @@ class SceneComposer {
 
     fun create() {
         scene.create()
+        video.create()
+    }
+
+    /** The frame at the playhead, or null to fall back to the test pattern. Called from
+     * the graphics thread. */
+    fun offerVideoFrame(bitmap: android.graphics.Bitmap?) {
+        video.offer(bitmap)
     }
 
     fun drawFrame(timeMs: Long) {
@@ -92,11 +100,11 @@ class SceneComposer {
         if (active.isEmpty() || !ping.ready || !pong.ready || !ping.bind()) {
             RenderTarget.unbindToSurface(surfaceWidth, surfaceHeight)
             GLES20.glViewport(rect[0], rect[1], rect[2], rect[3])
-            scene.draw(timeMs)
+            drawContent(timeMs)
             return
         }
 
-        scene.draw(timeMs)
+        drawContent(timeMs)
 
         // Each pass reads the previous target and writes the other one, and the last
         // pass writes to the surface itself, so the finished picture never has to be
@@ -118,8 +126,15 @@ class SceneComposer {
         }
     }
 
+    /** A real clip replaces the test pattern: the pattern exists to have something to
+     * measure and to look at, and it has no business sitting under someone's footage. */
+    private fun drawContent(timeMs: Long) {
+        if (video.hasFrame) video.draw() else scene.draw(timeMs)
+    }
+
     fun release() {
         releaseSteps()
+        video.release()
         scene.release()
         ping.release()
         pong.release()

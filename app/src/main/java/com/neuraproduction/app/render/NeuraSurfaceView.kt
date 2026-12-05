@@ -35,6 +35,11 @@ class NeuraSurfaceView(context: Context) : GLSurfaceView(context) {
         queueEvent { renderer.setPicture(width, height) }
     }
 
+    /** Hands one decoded frame to the canvas. The surface takes ownership of it. */
+    fun setVideoFrame(bitmap: android.graphics.Bitmap?) {
+        queueEvent { renderer.offerVideoFrame(bitmap) }
+    }
+
     /** Where the playhead is, and whether the picture should keep moving on its own. */
     fun setTransport(timeMs: Long, playing: Boolean) {
         queueEvent { renderer.setTransport(timeMs, playing) }
