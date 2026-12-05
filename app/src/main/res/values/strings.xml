@@ -11,7 +11,7 @@
     <string name="greeting_title">Motion editing, measured.</string>
     <string name="greeting_deck">A 3D motion editor that measures the device it runs on before promising anything.</string>
     <string name="greeting_continue">Continue</string>
-    <string name="greeting_cta_line">Reads this phone's encoders. Takes a second, writes nothing.</string>
+    <string name="greeting_cta_line">Reads this phone\'s encoders. Takes a second, writes nothing.</string>
     <string name="greeting_note">Next: a check of what this phone can actually encode.</string>
 
     <!-- Device check -->
@@ -74,7 +74,7 @@
     <string name="speed_deck">Three seconds through this phone\'s own encoder.</string>
     <string name="speed_open">Run speed test</string>
     <string name="speed_run">Run test</string>
-    <string name="speed_run_line">Three seconds of frames through this phone's encoder, then a real video file.</string>
+    <string name="speed_run_line">Three seconds of frames through this phone\'s encoder, then a real video file.</string>
     <string name="speed_last">Last result, saved</string>
     <string name="speed_running">Running, %1$d of %2$d frames</string>
     <string name="speed_error">The test failed: %1$s</string>
