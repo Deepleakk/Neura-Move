@@ -1,0 +1,10 @@
+{
+  "id": "vignette",
+  "name": "Vignette",
+  "description": "Darkens the corners to pull the eye to the middle.",
+  "fragment": "vignette.frag",
+  "params": [
+    { "key": "strength", "label": "Strength", "min": 0.0, "max": 1.0, "default": 0.45 },
+    { "key": "radius", "label": "Radius", "min": 0.2, "max": 1.0, "default": 0.7 }
+  ]
+}
