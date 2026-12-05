@@ -17,6 +17,7 @@ import com.neuraproduction.app.core.ScoreSummary
 import com.neuraproduction.app.ui.actionBox
 import com.neuraproduction.app.ui.appVersion
 import com.neuraproduction.app.ui.body
+import com.neuraproduction.app.ui.colophon
 import com.neuraproduction.app.ui.dockAction
 import com.neuraproduction.app.ui.dockBox
 import com.neuraproduction.app.ui.dockTab
@@ -231,6 +232,7 @@ class HomeActivity : Activity() {
                     ).apply { topMargin = dp(12) }
                 )
             }
+            content.addView(colophon(deviceLine()))
         } else {
             content.addView(sectionMark(nextIndex(), getString(R.string.section_projects)))
             content.addView(hint(getString(R.string.project_count, projects.size)))
@@ -248,8 +250,14 @@ class HomeActivity : Activity() {
             } else {
                 projects.forEach { content.fill(projectCard(it)) }
             }
+            content.addView(colophon(deviceLine()))
         }
     }
+
+    /** Real values only: the build this is, and the phone it is running on. */
+    private fun deviceLine(): String = getString(R.string.app_name) + " " + appVersion() +
+        "  |  " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL +
+        "  |  Android " + android.os.Build.VERSION.RELEASE
 
     /**
      * The cover changes with the tab, the way a section opener does in print. A static

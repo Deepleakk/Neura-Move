@@ -53,6 +53,7 @@
     <string name="section_last_export">Last export</string>
     <string name="label_written">Written</string>
     <string name="label_duration">Length</string>
+    <string name="label_frames">Frames</string>
     <string name="label_realtime">Times realtime</string>
     <string name="value_times">%1$sx</string>
     <string name="project_empty">Nothing here yet. A project you create appears in this list.</string>

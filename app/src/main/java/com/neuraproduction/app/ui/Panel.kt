@@ -99,6 +99,19 @@ private fun Activity.folioText(text: String): TextView = TextView(this).apply {
 }
 
 /**
+ * The line that closes a page: which build this is, on which device. Real values only,
+ * because a colophon that says nothing is decoration.
+ */
+fun Activity.colophon(text: String): TextView = TextView(this).apply {
+    this.text = caps(text)
+    textSize = SIZE_FOLIO
+    letterSpacing = 0.10f
+    typeface = NeuraFonts.sans
+    setTextColor(getColor(R.color.ink_soft))
+    setPadding(0, dp(22), 0, dp(4))
+}
+
+/**
  * The colour field that opens a screen: who this is, what the screen says, and one
  * line of context, all on a solid block.
  *

@@ -78,6 +78,7 @@ class EditorActivity : Activity() {
     private lateinit var ruler: LinearLayout
     private lateinit var tickRow: LinearLayout
     private lateinit var durationRow: ControlRow
+    private lateinit var framesRow: ControlRow
     private lateinit var readout: ControlRow
     private lateinit var transportBox: LinearLayout
     private lateinit var exportStatus: TextView
@@ -250,6 +251,11 @@ class EditorActivity : Activity() {
         durationRow = controlRow(getString(R.string.timeline_duration), "", bar)
         box.fill(durationRow.view)
 
+        // Frames are what the export actually queues, so the length is shown both as time
+        // and as work.
+        framesRow = readoutRow(getString(R.string.label_frames), "")
+        box.fill(framesRow.view)
+
         clearRuler()
         updateDurationViews()
         return column
@@ -324,6 +330,8 @@ class EditorActivity : Activity() {
         durationRow.value.text = getString(
             R.string.unit_seconds, String.format(Locale.US, "%.0f", project.durationMs / 1000.0)
         )
+        val fps = PlanSummary.cached(this)?.frameRate ?: ExportSettings.DEFAULT_FPS
+        framesRow.value.text = (fps * project.durationMs / 1000L).toString()
     }
 
     private fun positionPlayhead() {
