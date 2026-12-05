@@ -15,6 +15,7 @@ import com.neuraproduction.app.core.DeviceProfile
 import com.neuraproduction.app.core.DeviceProbe
 import com.neuraproduction.app.core.ExportPlan
 import com.neuraproduction.app.core.ExportSettings
+import com.neuraproduction.app.core.ScoreSummary
 import com.neuraproduction.app.ui.ControlRow
 import com.neuraproduction.app.ui.Tone
 import com.neuraproduction.app.ui.appVersion
@@ -28,6 +29,7 @@ import com.neuraproduction.app.ui.reportRows
 import com.neuraproduction.app.ui.secondaryButton
 import com.neuraproduction.app.ui.sectionMark
 import com.neuraproduction.app.ui.stateWord
+import java.util.Locale
 
 /**
  * Settings: the export numbers, then what the device reports.
@@ -49,6 +51,8 @@ class SettingsActivity : Activity() {
     private lateinit var freeNote: TextView
     private lateinit var reportedNote: TextView
     private lateinit var beyondNote: TextView
+    private lateinit var measuredNote: TextView
+    private lateinit var measuredWarn: TextView
     private lateinit var fpsBar: SeekBar
     private lateinit var bitrateBar: SeekBar
     private lateinit var status: TextView
@@ -114,6 +118,14 @@ class SettingsActivity : Activity() {
 
         beyondNote = hint(getString(R.string.settings_beyond))
         page.addView(beyondNote)
+
+        // What the device reports is a list. What it measured is evidence, and evidence
+        // is what should decide how heavy this export is allowed to be.
+        measuredNote = hint("")
+        page.addView(measuredNote)
+
+        measuredWarn = hint(getString(R.string.settings_measured_warn))
+        page.addView(measuredWarn)
 
         useReported = secondaryButton(getString(R.string.use_reported)) {
             plan?.let {
@@ -241,6 +253,19 @@ class SettingsActivity : Activity() {
         bitrateBar.progress = (settings.bitrate / 1_000_000 - 1).coerceIn(0, bitrateBar.max)
         fpsRow.value.text = getString(R.string.unit_fps, settings.fps)
         bitrateRow.value.text = getString(R.string.unit_mbps, settings.bitrate / 1_000_000)
+
+        val score = ScoreSummary.cached(this)
+        measuredNote.text = if (score == null) {
+            getString(R.string.settings_not_measured)
+        } else {
+            getString(
+                R.string.settings_measured,
+                String.format(Locale.US, "%.1f", score.achievedFps),
+                score.width, score.height
+            )
+        }
+        measuredWarn.visibility =
+            if (score != null && settings.fps > score.achievedFps) View.VISIBLE else View.GONE
 
         if (p == null) {
             reportedNote.text = getString(R.string.no_plan)

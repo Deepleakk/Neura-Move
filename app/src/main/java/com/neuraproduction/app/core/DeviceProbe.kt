@@ -12,10 +12,12 @@ import java.util.Locale
 /**
  * Mengukur kemampuan perangkat sebelum ada satu frame pun di-encode.
  *
- * Kenapa ini ada: codec tidak boleh di-hardcode. HP tanpa encoder hardware yang
- * menerima Surface akan crash atau menghasilkan frame hijau kalau codec dipilih
- * asal. Probe ini memilih dari bukti dan menurunkan resolusi, fps, dan bitrate ke
- * batas yang benar-benar dilaporkan codec.
+ * Kenapa ini ada: tujuannya MERINGANKAN render di HP tempat app ini jalan, dan tiap HP
+ * beda. Dua hal yang dikerjakan di sini: (1) memilih encoder yang benar-benar menerima
+ * Surface, karena salah pilih berarti export gagal atau frame hijau, dan (2) menyiapkan
+ * angka awal yang masuk akal supaya export tidak jadi bagian yang bikin berat. Probe ini
+ * TIDAK membatasi pilihan user; angka yang dilaporkan cuma keterangan, dan yang benar
+ * benar mengukur kemampuan HP adalah speed test.
  *
  * Angka yang disarankan dihitung dari ukuran dan fps, lalu dijepit ke rentang yang
  * dilaporkan codec. Slider-nya sendiri bebas: aplikasi tidak memutuskan apa yang
@@ -34,16 +36,20 @@ object DeviceProbe {
     private const val MAX_SHORT_EDGE = 1080
 
     /**
-     * The range the sliders offer.
+     * The range the sliders offer: 1 to 120 fps, 1 to 100 Mbps.
      *
-     * Why the app does not cap the frame rate at what the device reports: a phone is
-     * not always right about itself, an encoder sometimes accepts more than its own
-     * list claims, and the person using the app is the one who decides what the export
-     * should be. What the device reports is information, so it is shown next to the
-     * slider instead of being enforced.
+     * Why these numbers and not a wider range: past 120 fps and 100 Mbps the export is
+     * no longer the thing anybody is waiting for, so a longer track would only make the
+     * useful part harder to hit with a thumb. They are the range of the control, not a
+     * claim about the device.
+     *
+     * Why the app still does not cap at what the device reports: a phone is not always
+     * right about itself, an encoder sometimes accepts more than its own list claims,
+     * and the person using the app decides. What the device reports is shown next to the
+     * slider, and what it MEASURED is shown next to that.
      */
-    const val SLIDER_MAX_FPS = 240
-    const val SLIDER_MAX_BITRATE = 200_000_000
+    const val SLIDER_MAX_FPS = 120
+    const val SLIDER_MAX_BITRATE = 100_000_000
 
     /**
      * Where a new export starts.

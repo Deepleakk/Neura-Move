@@ -60,6 +60,9 @@
     <string name="settings_reported">This phone reports %1$d to %2$d fps and %3$d to %4$d Mbps at %5$d x %6$d.</string>
     <string name="settings_beyond">Above what this phone reports. An export at these numbers may drop frames or be refused.</string>
     <string name="use_reported">Use what this phone reports</string>
+    <string name="settings_measured">The speed test measured %1$s fps at %2$d x %3$d on this phone.</string>
+    <string name="settings_not_measured">No speed test yet, so what this phone really manages is unknown. The test takes three seconds.</string>
+    <string name="settings_measured_warn">More frames than the test measured means dropped frames or a slower export.</string>
     <string name="no_plan">No export plan yet. Run the device check first.</string>
     <string name="label_fps">Frame rate</string>
     <string name="label_bitrate">Bitrate</string>
