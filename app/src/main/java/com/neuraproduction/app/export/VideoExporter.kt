@@ -1,12 +1,15 @@
 package com.neuraproduction.app.export
 
+import android.content.Context
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
+import android.media.MediaMetadataRetriever
 import android.media.MediaMuxer
 import android.os.SystemClock
 import android.util.Log
 import android.view.Surface
+import com.neuraproduction.app.core.Clip
 import com.neuraproduction.app.effect.ActiveEffect
 import com.neuraproduction.app.render.EglWindowSurface
 import com.neuraproduction.app.render.SceneComposer
@@ -28,6 +31,8 @@ class VideoExporter(
     private val target: ExportTarget,
     private val durationMs: Int,
     private val effects: List<ActiveEffect> = emptyList(),
+    private val context: Context? = null,
+    private val clip: Clip? = null,
 ) {
 
     fun run(output: File, onProgress: (sent: Int, total: Int) -> Unit = { _, _ -> }): EncodeReport {
@@ -39,6 +44,7 @@ class VideoExporter(
         var inputSurface: Surface? = null
         var muxer: MediaMuxer? = null
         var renderSurface: EglWindowSurface? = null
+        var retriever: MediaMetadataRetriever? = null
         val composer = SceneComposer()
 
         try {
@@ -73,6 +79,16 @@ class VideoExporter(
             // shaders that will draw into it.
             egl.connect()
             egl.makeCurrent()
+
+            // The clip is read on this thread, which is the thread that draws: no frame
+            // queue and no second decoder to keep in step with the encoder.
+            retriever = clip?.let { c ->
+                context?.let { ctx ->
+                    runCatching {
+                        MediaMetadataRetriever().apply { setDataSource(ctx, Clip.uri(c)) }
+                    }.getOrNull()
+                }
+            }
 
             composer.apply(effects)
             composer.create()
@@ -135,7 +151,17 @@ class VideoExporter(
             var firstFrameMs = -1L
 
             for (frame in 0 until frameCount) {
-                composer.drawFrame(frame * 1000L / target.frameRate)
+                val frameMs = frame * 1000L / target.frameRate
+                // Exactly the frame the timeline is showing, so the file matches the
+                // preview instead of quietly falling back to the test pattern.
+                retriever?.let { r ->
+                    runCatching {
+                        r.getFrameAtTime(
+                            frameMs * 1000L, MediaMetadataRetriever.OPTION_CLOSEST
+                        )
+                    }.getOrNull()?.let { composer.offerVideoFrame(it) }
+                }
+                composer.drawFrame(frameMs)
                 egl.setPresentationTime(frame * frameIntervalNs)
                 if (!egl.swap()) throw IllegalStateException("eglSwapBuffers failed at frame $frame")
 
@@ -186,6 +212,7 @@ class VideoExporter(
             }
             throw e
         } finally {
+            runCatching { retriever?.release() }
             runCatching { composer.release() }
             runCatching { renderSurface?.release() }
             runCatching { inputSurface?.release() }

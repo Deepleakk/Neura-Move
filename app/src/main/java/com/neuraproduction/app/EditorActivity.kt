@@ -584,7 +584,13 @@ class EditorActivity : Activity() {
 
         Thread {
             val result = runCatching {
-                VideoExporter(target, duration, activeEffects()).run(output) { sent, total ->
+                VideoExporter(
+                    target = target,
+                    durationMs = duration,
+                    effects = activeEffects(),
+                    context = this,
+                    clip = clip,
+                ).run(output) { sent, total ->
                     if (sent % PROGRESS_EVERY == 0 || sent == total) {
                         runOnUiThread {
                             if (!isFinishing) {
